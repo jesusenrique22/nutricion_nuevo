@@ -10,6 +10,7 @@ import {
   minutesInClinicTz,
   toMinutesHhmm,
 } from "@/lib/clinic-timezone";
+import type { ClinicHours } from "@/lib/clinic-hours";
 import { weekdayFromDateKey } from "@/lib/scheduling-dates";
 import { TimeSlotTakenError } from "@/lib/scheduling-errors";
 import {
@@ -18,10 +19,12 @@ import {
   isPrismaRecurringBlockedWeekdayReady,
   prisma,
 } from "@/server/db/prisma";
+import { getClinicHours } from "@/server/services/clinic-hours.service";
 
 export type SchedulingError =
   | "MODALITY_NOT_ALLOWED"
   | "OUTSIDE_MORNING_WINDOW"
+  | "OUTSIDE_CLINIC_HOURS"
   | "TIME_SLOT_TAKEN"
   | "INVALID_TIME"
   | "BLOCKED_TIME";
@@ -127,12 +130,13 @@ export async function assertNoOverlapInTransaction(
   }
 }
 
-function validateBusinessRules(params: {
+export function validateBusinessRules(params: {
   consultationType: ConsultationType;
   startTime: Date;
   modality: ConsultationModality;
+  clinicHours: ClinicHours;
 }): ValidationResult | { ok: true; endTime: Date } {
-  const { consultationType, startTime, modality } = params;
+  const { consultationType, startTime, modality, clinicHours } = params;
 
   if (Number.isNaN(startTime.getTime())) {
     return { ok: false, error: "INVALID_TIME", message: "Fecha inválida." };
@@ -171,6 +175,23 @@ function validateBusinessRules(params: {
         message: `${consultationType.name} solo se agenda entre ${start} y ${end} (hora Argentina).`,
       };
     }
+  } else {
+    // Horario general configurado por la nutricionista: la consulta tiene que
+    // empezar y terminar dentro de él, el mismo día.
+    const startMin = minutesInClinicTz(startTime);
+    const endMin = minutesInClinicTz(endTime);
+
+    if (
+      startMin < toMinutesHhmm(clinicHours.open) ||
+      endMin > toMinutesHhmm(clinicHours.close) ||
+      endMin <= startMin
+    ) {
+      return {
+        ok: false,
+        error: "OUTSIDE_CLINIC_HOURS",
+        message: `Las consultas se agendan entre ${clinicHours.open} y ${clinicHours.close} (hora Argentina).`,
+      };
+    }
   }
 
   return { ok: true, endTime };
@@ -189,7 +210,13 @@ export async function validateAppointmentSlot(params: {
   const { consultationType, startTime, modality, excludeAppointmentId } =
     params;
 
-  const rules = validateBusinessRules({ consultationType, startTime, modality });
+  const clinicHours = await getClinicHours();
+  const rules = validateBusinessRules({
+    consultationType,
+    startTime,
+    modality,
+    clinicHours,
+  });
   if (!rules.ok) return rules;
 
   const dateKey = dateKeyInClinicTz(startTime);
