@@ -15,8 +15,18 @@ import {
 import { PasswordInput } from "@/components/auth/password-input";
 import { LoadingButton } from "@/components/ui/loading-button";
 
-function redirectAfterLogin() {
-  window.location.assign(`${window.location.origin}/dashboard`);
+/**
+ * Vuelve a la página que pidió el login (ej. el enlace de un correo), solo si es
+ * una ruta interna del panel; si no, al inicio del panel.
+ */
+function safeReturnPath(from: string | null): string {
+  if (!from || !from.startsWith("/dashboard")) return "/dashboard";
+  if (from.startsWith("//") || from.includes("\\")) return "/dashboard";
+  return from;
+}
+
+function redirectAfterLogin(from: string | null) {
+  window.location.assign(`${window.location.origin}${safeReturnPath(from)}`);
 }
 
 function LoginForm() {
@@ -24,6 +34,7 @@ function LoginForm() {
   const resetOk = params.get("reset") === "1";
   const registered = params.get("registered") === "1";
   const deactivated = params.get("deactivated") === "1";
+  const from = params.get("from");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -63,7 +74,7 @@ function LoginForm() {
       );
       return;
     }
-    redirectAfterLogin();
+    redirectAfterLogin(from);
   }
 
   return (

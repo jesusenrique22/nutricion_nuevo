@@ -12,8 +12,13 @@ import type { AdminReview, MyReview } from "@/types/review";
 export async function canUserReview(userId: string): Promise<boolean> {
   if (!isPrismaReviewReady()) return false;
 
-  const [completedAppointments, grantedResource, grantedProduct] =
+  const [requested, completedAppointments, grantedResource, grantedProduct] =
     await Promise.all([
+      // Si la nutricionista le pidió la reseña, puede dejarla aunque su historial
+      // (clientes de antes de la web) no tenga citas completadas.
+      prisma.user.count({
+        where: { id: userId, reviewRequestedAt: { not: null } },
+      }),
       prisma.appointment.count({
         where: { patientId: userId, status: "COMPLETED" },
       }),
@@ -25,7 +30,7 @@ export async function canUserReview(userId: string): Promise<boolean> {
       }),
     ]);
 
-  return completedAppointments + grantedResource + grantedProduct > 0;
+  return requested + completedAppointments + grantedResource + grantedProduct > 0;
 }
 
 export interface PatientReviewEligibility {

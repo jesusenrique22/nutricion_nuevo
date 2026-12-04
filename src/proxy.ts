@@ -21,7 +21,7 @@ export default edgeAuth((req) => {
   // Zona protegida sin sesión -> login (con ruta de retorno)
   if (isDashboard && !isLoggedIn) {
     const loginUrl = new URL("/login", nextUrl);
-    loginUrl.searchParams.set("from", nextUrl.pathname);
+    loginUrl.searchParams.set("from", `${nextUrl.pathname}${nextUrl.search}`);
     return NextResponse.redirect(loginUrl);
   }
 

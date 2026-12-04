@@ -136,6 +136,8 @@ model User {
   phone         String?
   role          UserRole  @default(PATIENT)
   emailVerified DateTime?
+  /// Última vez que la nutricionista le pidió una reseña (lo habilita a dejarla).
+  reviewRequestedAt DateTime?
   image         String?
 
   createdAt DateTime @default(now())

@@ -160,6 +160,39 @@ export function appointmentReminderEmail(params: {
   return { subject, text, html };
 }
 
+/** Pedido de reseña que envía la nutricionista desde la ficha del paciente. */
+export function reviewRequestEmail(params: { name: string; reviewUrl: string }) {
+  const subject = `${brand} — ¿Nos dejás tu opinión?`;
+  const text = [
+    `Hola ${params.name},`,
+    "",
+    "Gracias por confiar en Anttova. Tu opinión nos ayuda a mejorar y a que otras personas nos conozcan.",
+    "¿Nos dejás una reseña? Te lleva menos de un minuto:",
+    "",
+    params.reviewUrl,
+    "",
+    "Lic. Ma Antonieta Lanza",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
+      <p style="font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:#888">${brand}</p>
+      <h1 style="font-size:22px;font-weight:600;color:#5a1728">¿Nos dejás tu opinión?</h1>
+      <p>Hola <strong>${escapeHtml(params.name)}</strong>,</p>
+      <p>Gracias por confiar en Anttova. Tu opinión nos ayuda a mejorar y a que otras personas nos conozcan.</p>
+      <p>¿Nos dejás una reseña? Te lleva menos de un minuto.</p>
+      <p style="margin:28px 0 8px">
+        <a href="${escapeHtml(params.reviewUrl)}" style="background:#5a1728;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">
+          Dejar mi reseña
+        </a>
+      </p>
+      <p style="font-size:12px;color:#888;word-break:break-all">Si el botón no funciona, copiá este enlace: ${escapeHtml(params.reviewUrl)}</p>
+      <p style="margin-top:28px;color:#555">Lic. Ma Antonieta Lanza</p>
+    </div>
+  `;
+  return { subject, text, html };
+}
+
 export function appointmentRescheduledEmail(params: {
   name: string;
   consultationName: string;

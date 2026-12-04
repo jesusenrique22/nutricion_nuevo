@@ -51,10 +51,7 @@ export async function sendNextAppointmentReminder(
 
     const res = await sendManualReminder(appt);
     if (!res.ok) {
-      return {
-        ok: false,
-        message: `No se pudo enviar el correo: ${res.message}`,
-      };
+      return { ok: false, message: res.message };
     }
     return {
       ok: true,

@@ -15,6 +15,7 @@ import {
   getPatientPurchasesAdmin,
 } from "@/server/actions/patient.queries";
 import { getPublishedResourcesForPatientAdmin } from "@/server/actions/resource.queries";
+import { getPatientReviewStatusAdmin } from "@/server/actions/review-request.actions";
 
 export default async function PatientDetailPage({
   params,
@@ -22,7 +23,15 @@ export default async function PatientDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [patient, appointments, purchases, pendingPayments, consultationTypes, resourceCatalog] =
+  const [
+    patient,
+    appointments,
+    purchases,
+    pendingPayments,
+    consultationTypes,
+    resourceCatalog,
+    reviewStatus,
+  ] =
     await Promise.all([
       getPatientDetail(id),
       getPatientAppointmentsAdmin(id),
@@ -30,6 +39,7 @@ export default async function PatientDetailPage({
       getPatientPendingPayments(id),
       getConsultationTypes(),
       getPublishedResourcesForPatientAdmin(id),
+      getPatientReviewStatusAdmin(id),
     ]);
 
   if (!patient) notFound();
@@ -99,6 +109,7 @@ export default async function PatientDetailPage({
             ? `${nextAppointment.title} · ${formatClinicDateTimeLong(nextAppointment.start)}`
             : null
         }
+        reviewStatus={reviewStatus}
       />
 
       <PatientFichaSections
