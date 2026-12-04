@@ -18,6 +18,7 @@ import {
   prisma,
 } from "@/server/db/prisma";
 import { getAvailableSlots, type Slot } from "@/server/services/availability.service";
+import { getClinicHours } from "@/server/services/clinic-hours.service";
 
 export interface ConsultationTypeDTO {
   id: string;
@@ -228,14 +229,20 @@ export async function getBookingAvailabilitySnapshot(params?: {
   const to = params?.to?.trim() || addDaysKey(from, 92);
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
-    return { from, to, blockedDates: [], busy: [] };
+    return { from, to, blockedDates: [], busy: [], clinicHours: await getClinicHours() };
   }
 
   const rangeStart = clinicDateAtMinutes(from, 0);
   const rangeEnd = clinicDateAtMinutes(to, 24 * 60);
 
-  const [blockedDates, appointments, blocks, internalEvents, recurringPartial] =
-    await Promise.all([
+  const [
+    blockedDates,
+    appointments,
+    blocks,
+    internalEvents,
+    recurringPartial,
+    clinicHours,
+  ] = await Promise.all([
       getUnavailableBookingDates({ from, to }),
       prisma.appointment.findMany({
         where: {
@@ -264,12 +271,14 @@ export async function getBookingAvailabilitySnapshot(params?: {
           })
         : Promise.resolve([]),
       getRecurringPartialBusyIntervals(from, to),
+      getClinicHours(),
     ]);
 
   return {
     from,
     to,
     blockedDates,
+    clinicHours,
     busy: [
       ...appointments.map((a) => ({
         start: a.startTime.toISOString(),

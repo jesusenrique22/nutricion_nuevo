@@ -1,8 +1,5 @@
+import { DEFAULT_CLINIC_HOURS, type ClinicHours } from "@/lib/clinic-hours";
 import { clinicDateAtMinutes } from "@/lib/clinic-timezone";
-
-/** Horario general de la clínica (consultas no matutinas). */
-export const CLINIC_OPEN = "08:00";
-export const CLINIC_CLOSE = "18:00";
 
 export type BusyInterval = { start: string; end: string };
 
@@ -13,6 +10,8 @@ export type BookingAvailabilitySnapshot = {
   blockedDates: string[];
   /** Citas + bloques que ocupan agenda (ISO). */
   busy: BusyInterval[];
+  /** Horario general de atención configurado por la nutricionista. */
+  clinicHours: ClinicHours;
 };
 
 export type SlotComputeType = {
@@ -38,7 +37,10 @@ export function dateAtMinutes(dateStr: string, minutes: number): Date {
   return clinicDateAtMinutes(dateStr, minutes);
 }
 
-export function windowForType(type: SlotComputeType): {
+export function windowForType(
+  type: SlotComputeType,
+  clinicHours: ClinicHours = DEFAULT_CLINIC_HOURS,
+): {
   start: number;
   end: number;
 } {
@@ -49,8 +51,8 @@ export function windowForType(type: SlotComputeType): {
     };
   }
   return {
-    start: toMinutes(CLINIC_OPEN),
-    end: toMinutes(CLINIC_CLOSE),
+    start: toMinutes(clinicHours.open),
+    end: toMinutes(clinicHours.close),
   };
 }
 
@@ -63,6 +65,7 @@ export function computeSlotsForDay(params: {
   type: SlotComputeType;
   busy: BusyInterval[];
   blockedDates?: ReadonlySet<string> | readonly string[];
+  clinicHours?: ClinicHours;
   now?: Date;
 }): ComputedSlot[] {
   const { dateStr, type, busy, now = new Date() } = params;
@@ -74,7 +77,10 @@ export function computeSlotsForDay(params: {
 
   if (blocked?.has(dateStr)) return [];
 
-  const { start: windowStart, end: windowEnd } = windowForType(type);
+  const { start: windowStart, end: windowEnd } = windowForType(
+    type,
+    params.clinicHours,
+  );
   const duration = type.durationMinutes;
   const dayStart = dateAtMinutes(dateStr, 0).getTime();
   const dayEnd = dateAtMinutes(dateStr, 24 * 60).getTime();

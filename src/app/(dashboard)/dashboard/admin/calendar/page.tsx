@@ -1,5 +1,8 @@
 import { AdminCalendarWorkspace } from "@/components/calendar/admin-calendar-workspace";
 import { ScheduleBlocksPanel } from "@/components/calendar/schedule-blocks-panel";
+import { ClinicHoursPanel } from "@/components/calendar/clinic-hours-panel";
+import { DEFAULT_CLINIC_HOURS } from "@/lib/clinic-hours";
+import { getClinicHoursAdmin } from "@/server/actions/clinic-hours.actions";
 import { GoogleCalendarConnect } from "@/components/calendar/google-calendar-connect";
 import { isGoogleCalendarConfigured } from "@/lib/google-calendar/config";
 import { auth } from "@/lib/auth";
@@ -32,6 +35,7 @@ export default async function CalendarPage({
     recurringWeekdays,
     internalEvents,
     patients,
+    clinicHours,
   ] = await Promise.all([
     getAllAppointments(),
     adminUserId
@@ -45,6 +49,7 @@ export default async function CalendarPage({
     getRecurringBlockedWeekdays(),
     getInternalEvents(),
     getPatientsList(),
+    getClinicHoursAdmin(),
   ]);
 
   return (
@@ -68,6 +73,8 @@ export default async function CalendarPage({
         connection={connection}
         isDefaultCalendarAdmin={adminStatus.isDefaultCalendarAdmin}
       />
+
+      <ClinicHoursPanel initial={clinicHours ?? DEFAULT_CLINIC_HOURS} />
 
       <ScheduleBlocksPanel
         blockedDays={blockedDays}

@@ -6,6 +6,7 @@ import {
 } from "@/lib/booking-slots";
 import { clinicDateAtMinutes, clinicDateTimeToUtc } from "@/lib/clinic-timezone";
 import { weekdayFromDateKey } from "@/lib/scheduling-dates";
+import { getClinicHours } from "@/server/services/clinic-hours.service";
 import {
   isPrismaInternalEventReady,
   isPrismaRecurringBlockedWeekdayPartialReady,
@@ -100,9 +101,12 @@ export async function getAvailableSlots(
       })
     : [];
 
+  const clinicHours = await getClinicHours();
+
   return computeSlotsForDay({
     dateStr,
     type: consultationType,
+    clinicHours,
     busy: [
       ...taken.map((a) => ({
         start: a.startTime.toISOString(),

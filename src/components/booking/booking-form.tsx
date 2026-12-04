@@ -65,6 +65,7 @@ export function BookingForm({
       type: selectedType,
       busy: snapshot.busy,
       blockedDates: blockedSet,
+      clinicHours: snapshot.clinicHours,
     });
   }, [selectedType, step, date, snapshot, blockedSet]);
 
@@ -107,6 +108,7 @@ export function BookingForm({
             ...new Set([...prev.blockedDates, ...next.blockedDates]),
           ].sort(),
           busy: [...prev.busy, ...next.busy],
+          clinicHours: next.clinicHours,
         }));
       })
       .finally(() => {
@@ -149,6 +151,7 @@ export function BookingForm({
             ...new Set([...prev.blockedDates, ...next.blockedDates]),
           ].sort(),
           busy: [...prev.busy, ...next.busy],
+          clinicHours: next.clinicHours,
         }));
       })
       .finally(() => setExtending(false));
