@@ -30,8 +30,12 @@ async function deleteGoogleCalendarEvent(adminUserId: string, eventId: string) {
   return api.deleteGoogleCalendarEvent(adminUserId, eventId);
 }
 
-/** Estados que tienen evento en Google (las completadas se conservan como historial). */
-const SYNCED_STATUSES = new Set(["CONFIRMED", "COMPLETED"]);
+/**
+ * Estados que tienen evento en Google. Las citas pendientes también: la agenda
+ * no depende del pago, así que una cita ocupa el calendario desde que se crea.
+ * Las completadas se conservan como historial; las canceladas se borran.
+ */
+const SYNCED_STATUSES = new Set(["PENDING", "CONFIRMED", "COMPLETED"]);
 
 function buildEventPayload(appt: {
   status: string;
@@ -130,7 +134,7 @@ export async function syncAppointmentToGoogleCalendar(
         consultationType: true,
       },
     });
-    // Solo se sincroniza a Google Calendar si la cita está CONFIRMADA/ACEPTADA por la administradora
+    // Toda cita activa va a Google, esté o no pagada (no las canceladas).
     if (!appt || !SYNCED_STATUSES.has(appt.status)) return false;
 
     if (!isAppointmentEligibleForGoogleSync(appt.startTime)) {
@@ -215,7 +219,7 @@ export async function syncUnsyncedAppointmentsForAdmin(
 
   const alreadySynced = await prisma.appointment.count({
     where: {
-      status: "CONFIRMED",
+      status: { in: ["PENDING", "CONFIRMED"] },
       googleEventId: { not: null },
       startTime: { gte: since },
     },
@@ -223,7 +227,7 @@ export async function syncUnsyncedAppointmentsForAdmin(
 
   const appointments = await prisma.appointment.findMany({
     where: {
-      status: "CONFIRMED",
+      status: { in: ["PENDING", "CONFIRMED"] },
       googleEventId: null,
       startTime: { gte: since },
     },

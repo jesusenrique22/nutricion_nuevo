@@ -210,7 +210,9 @@ export async function createAppointmentForPatient(
           endTime: validation.endTime,
           modality,
           flow,
-          status: "PENDING",
+          // La agenda la nutricionista: queda confirmada sin otro paso. El
+          // pago se gestiona aparte y no condiciona la cita.
+          status: "CONFIRMED",
           ...(calendarAdminId ? { calendarAdminId } : {}),
         },
         select: { id: true },
