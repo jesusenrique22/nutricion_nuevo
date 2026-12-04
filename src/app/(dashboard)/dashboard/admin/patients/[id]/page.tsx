@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeletePatientAccountButton } from "@/components/admin/delete-patient-account-button";
 import { PatientAdminResourceEditor } from "@/components/admin/patient-admin-resource-editor";
+import { PatientContactActions } from "@/components/admin/patient-contact-actions";
+import { formatClinicDateTimeLong } from "@/lib/clinic-timezone";
 import { PatientFichaSections } from "@/components/admin/patient-ficha-sections";
 import { ProfileEmojiBanner } from "@/components/brand/profile-emoji-banner";
 import { FEATURE_FLAGS } from "@/lib/feature-flags";
@@ -31,6 +33,16 @@ export default async function PatientDetailPage({
     ]);
 
   if (!patient) notFound();
+
+  // Próxima consulta activa: la futura más cercana.
+  const now = Date.now();
+  const nextAppointment = appointments
+    .filter(
+      (a) =>
+        ["PENDING", "CONFIRMED"].includes(a.status) &&
+        new Date(a.start).getTime() > now,
+    )
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
 
   return (
     <div className="w-full">
@@ -78,6 +90,15 @@ export default async function PatientDetailPage({
         patientId={patient.id}
         initialUrl={patient.profile?.adminResourceUrl ?? null}
         initialNote={patient.profile?.adminResourceNote ?? null}
+      />
+
+      <PatientContactActions
+        patientId={patient.id}
+        nextAppointmentLabel={
+          nextAppointment
+            ? `${nextAppointment.title} · ${formatClinicDateTimeLong(nextAppointment.start)}`
+            : null
+        }
       />
 
       <PatientFichaSections

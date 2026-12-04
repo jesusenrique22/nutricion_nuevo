@@ -147,6 +147,11 @@ function AppointmentCard({ appointment: a }: { appointment: AppointmentDTO }) {
   const canManage =
     ["PENDING", "CONFIRMED"].includes(a.status) &&
     new Date(a.start) > new Date();
+  // El enlace sigue visible mientras la consulta no haya terminado.
+  const canJoin =
+    Boolean(a.meetingUrl) &&
+    ["PENDING", "CONFIRMED"].includes(a.status) &&
+    new Date(a.end) > new Date();
 
   return (
     <article className="w-full rounded-[28px] bg-white p-5 shadow-md ring-1 ring-foreground/5">
@@ -160,6 +165,16 @@ function AppointmentCard({ appointment: a }: { appointment: AppointmentDTO }) {
         <p className="mt-1.5 text-xs font-medium text-foreground/45">
           {modalityLabels[a.modality] ?? a.modality}
         </p>
+        {canJoin && (
+          <a
+            href={a.meetingUrl!}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            Ingresar a la consulta ↗
+          </a>
+        )}
       </header>
 
       <div className="mt-4 flex flex-wrap justify-center gap-2">

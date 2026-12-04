@@ -345,6 +345,8 @@ export interface AppointmentDTO {
   paymentPhases?: PaymentPhaseDTO | null;
   paymentPlan?: AppointmentPaymentPlan | null;
   notes?: string | null;
+  /** Enlace de la videollamada cargado en la cita (sin el enlace fijo). */
+  meetingUrl?: string | null;
   cancelledBy?: "PATIENT" | "ADMIN" | null;
   cancelledAt?: string | null;
 }
@@ -367,6 +369,11 @@ export async function getMyAppointments(): Promise<AppointmentDTO[]> {
       },
       orderBy: { startTime: "desc" },
     });
+    const { getDefaultMeetingUrl } = await import(
+      "@/server/services/meeting-link.service"
+    );
+    const { effectiveMeetingUrl } = await import("@/lib/meeting-link");
+    const defaultMeetingUrl = await getDefaultMeetingUrl();
 
     return appts.map((a) => {
       const paymentPhases = a.payment ? toPaymentPhaseView(a.payment) : null;
@@ -401,6 +408,7 @@ export async function getMyAppointments(): Promise<AppointmentDTO[]> {
         paymentPhases,
         paymentPlan,
         notes: a.notes,
+        meetingUrl: effectiveMeetingUrl(a, defaultMeetingUrl),
       };
     });
   } catch (err) {
@@ -440,6 +448,7 @@ export async function getAllAppointments(): Promise<AppointmentDTO[]> {
     paymentStatus: a.payment?.status ?? null,
     paymentPhases: a.payment ? toPaymentPhaseView(a.payment) : null,
     notes: a.notes,
+    meetingUrl: a.meetingUrl,
     cancelledBy: a.cancelledBy,
     cancelledAt: a.cancelledAt?.toISOString() ?? null,
   }));

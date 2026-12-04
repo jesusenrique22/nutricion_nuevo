@@ -548,51 +548,27 @@ export async function notifyRemainderDueReminder(params: {
   });
 }
 
+/**
+ * Aviso en la app del recordatorio de consulta. El correo lo envía
+ * reminder.service (uno solo, con fecha, horario, modalidad y enlace).
+ */
 export async function notifyAppointmentReminder(params: {
   patientId: string;
   consultationName: string;
   startTime: Date;
   appointmentId: string;
-  patientEmail?: string | null;
-  patientName?: string;
 }) {
   await safeNotify(async () => {
     await createNotification({
       recipientId: params.patientId,
       type: "APPOINTMENT_REMINDER",
       title: "Recordatorio de cita",
-      body: `Mañana tienes ${params.consultationName} a las ${formatClinicTime(params.startTime)}.`,
+      body: `Tu consulta de ${params.consultationName} es el ${fmtDate(params.startTime)}.`,
       payload: {
         deepLink: "/dashboard/patient/appointments",
         appointmentId: params.appointmentId,
       },
     });
-
-    if (isEmailDeliveryConfigured() && params.patientEmail) {
-      const when = fmtDate(params.startTime);
-      await sendEmail({
-        to: params.patientEmail,
-        subject: `Anttova — Recordatorio de tu turno mañana: ${params.consultationName}`,
-        html: `
-          <div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
-            <p style="font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:#888">Anttova Nutrición</p>
-            <h1 style="font-size:20px;font-weight:600;color:#5a1728">Recordatorio de tu turno</h1>
-            <p>Hola ${params.patientName || "Estimado/a"}, te recordamos tu consulta de mañana:</p>
-            <div style="background:#f9f5f6;border-left:4px solid #5a1728;padding:16px;margin:20px 0;border-radius:4px">
-              <p style="margin:4px 0"><strong>Consulta:</strong> ${params.consultationName}</p>
-              <p style="margin:4px 0"><strong>Fecha y Hora:</strong> ${when}</p>
-              <p style="margin:4px 0"><strong>Profesional:</strong> Lic. Ma Antonieta Lanza</p>
-            </div>
-            <p style="margin:24px 0">
-              <a href="${absoluteUrl("/dashboard/patient/appointments")}" style="background:#5a1728;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">
-                Ver mi cita
-              </a>
-            </p>
-          </div>
-        `,
-        text: `Recordatorio de cita: mañana tienes ${params.consultationName} a las ${when}. Ver: ${absoluteUrl("/dashboard/patient/appointments")}`,
-      });
-    }
   });
 }
 

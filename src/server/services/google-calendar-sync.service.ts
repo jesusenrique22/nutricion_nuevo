@@ -3,6 +3,8 @@ import { isAppointmentEligibleForGoogleSync, getCalendarSyncFromDate } from "@/l
 import { modalityLabels, appointmentStatusLabels } from "@/lib/appointment-labels";
 import type { CalendarEventInput } from "@/server/services/google-calendar-api";
 import { prisma } from "@/server/db/prisma";
+import { effectiveMeetingUrl } from "@/lib/meeting-link";
+import { getDefaultMeetingUrl } from "@/server/services/meeting-link.service";
 
 async function calendarApi() {
   return import("@/server/services/google-calendar-api");
@@ -45,7 +47,7 @@ function buildEventPayload(appt: {
   endTime: Date;
   patient: { name: string; email: string };
   consultationType: { name: string };
-}) {
+}, meetingUrl: string | null) {
   const statusLabel =
     appointmentStatusLabels[appt.status] ?? appt.status;
   const modalityLabel = modalityLabels[appt.modality] ?? appt.modality;
@@ -67,6 +69,7 @@ function buildEventPayload(appt: {
       `Paciente: ${appt.patient.name}`,
       `Email: ${appt.patient.email}`,
       `Modalidad: ${modalityLabel}`,
+      ...(meetingUrl ? [`Enlace de la consulta: ${meetingUrl}`] : []),
       `Estado: ${statusLabel}`,
       "",
       "Creado desde Anttova.",
@@ -153,7 +156,10 @@ export async function syncAppointmentToGoogleCalendar(
       return false;
     }
 
-    const payload = buildEventPayload(appt);
+    const payload = buildEventPayload(
+      appt,
+      effectiveMeetingUrl(appt, await getDefaultMeetingUrl()),
+    );
 
     if (appt.googleEventId) {
       try {

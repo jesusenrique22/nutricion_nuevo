@@ -1,4 +1,8 @@
-import { formatClinicDateTimeLong } from "@/lib/clinic-timezone";
+import {
+  CLINIC_TIMEZONE,
+  formatClinicDateTimeLong,
+  formatClinicTime,
+} from "@/lib/clinic-timezone";
 
 const brand = "Anttova";
 
@@ -65,26 +69,90 @@ export function verifyEmailMessage(verifyUrl: string, name: string) {
 
 const fmtAppointmentDate = formatClinicDateTimeLong;
 
+/** Fecha larga sin hora: "martes 8 de diciembre de 2026". */
+function fmtClinicDateOnly(date: Date): string {
+  const text = date.toLocaleDateString("es", {
+    timeZone: CLINIC_TIMEZONE,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * Recordatorio de consulta: fecha, horario, modalidad y, si es online, el
+ * enlace de acceso. Lo usan el envío automático (24 h antes) y el botón
+ * manual del perfil del paciente.
+ */
 export function appointmentReminderEmail(params: {
   name: string;
   consultationName: string;
   startTime: Date;
+  modality: string;
+  /** Enlace de la videollamada; solo aplica a consultas online. */
+  meetingUrl: string | null;
   appointmentsUrl: string;
 }) {
-  const when = fmtAppointmentDate(params.startTime);
-  const subject = `${brand} — Recordatorio de cita`;
-  const text = `Hola ${params.name},\n\nTe recordamos que mañana tienes ${params.consultationName}:\n${when}\n\nVer tus citas: ${params.appointmentsUrl}`;
+  const isOnline = params.modality === "ONLINE";
+  const date = fmtClinicDateOnly(params.startTime);
+  const time = `${formatClinicTime(params.startTime)} h (hora Argentina)`;
+  const modality = isOnline ? "Online" : "Presencial";
+  const meetingUrl = isOnline ? params.meetingUrl : null;
+
+  const subject = `${brand} — Recordatorio: ${params.consultationName} el ${date}`;
+
+  const accessText = meetingUrl
+    ? `Enlace para ingresar: ${meetingUrl}`
+    : isOnline
+      ? "El enlace para ingresar te lo enviaremos antes de la consulta."
+      : "";
+  const text = [
+    `Hola ${params.name},`,
+    "",
+    `Te recordamos tu próxima consulta: ${params.consultationName}.`,
+    "",
+    `Fecha: ${date}`,
+    `Horario: ${time}`,
+    `Modalidad: ${modality}`,
+    accessText,
+    "",
+    `Ver tus citas: ${params.appointmentsUrl}`,
+    "Si necesitás cambiar el horario, podés reagendar desde tu panel.",
+  ]
+    .filter((line, i, all) => line !== "" || all[i - 1] !== "")
+    .join("\n");
+
+  const row = (label: string, value: string) =>
+    `<p style="margin:4px 0"><strong>${label}:</strong> ${escapeHtml(value)}</p>`;
+
+  const accessHtml = meetingUrl
+    ? `<p style="margin:28px 0 8px">
+        <a href="${escapeHtml(meetingUrl)}" style="background:#5a1728;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">
+          Ingresar a la consulta
+        </a>
+      </p>
+      <p style="font-size:12px;color:#888;word-break:break-all">Si el botón no funciona, copiá este enlace: ${escapeHtml(meetingUrl)}</p>`
+    : isOnline
+      ? `<p style="color:#555">El enlace para ingresar te lo enviaremos antes de la consulta.</p>`
+      : "";
+
   const html = `
     <div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
       <p style="font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:#888">${brand}</p>
-      <h1 style="font-size:22px;font-weight:600">Recordatorio de cita</h1>
+      <h1 style="font-size:22px;font-weight:600;color:#5a1728">Recordatorio de tu consulta</h1>
       <p>Hola <strong>${escapeHtml(params.name)}</strong>,</p>
-      <p>Te recordamos que mañana tienes <strong>${escapeHtml(params.consultationName)}</strong>:</p>
-      <p style="font-size:16px;font-weight:600;color:#5a1728">${escapeHtml(when)}</p>
+      <p>Te recordamos tu próxima consulta de <strong>${escapeHtml(params.consultationName)}</strong>:</p>
+      <div style="background:#f9f5f6;border-left:4px solid #5a1728;padding:16px;margin:20px 0;border-radius:4px">
+        ${row("Fecha", date)}
+        ${row("Horario", time)}
+        ${row("Modalidad", modality)}
+        ${row("Profesional", "Lic. Ma Antonieta Lanza")}
+      </div>
+      ${accessHtml}
       <p style="margin:28px 0">
-        <a href="${params.appointmentsUrl}" style="background:#5a1728;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">
-          Ver mis citas
-        </a>
+        <a href="${params.appointmentsUrl}" style="color:#5a1728;font-weight:600">Ver mis citas</a>
       </p>
       <p style="font-size:12px;color:#999;margin-top:32px">Si necesitás cambiar el horario, podés reagendar desde tu panel.</p>
     </div>

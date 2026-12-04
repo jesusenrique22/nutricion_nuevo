@@ -3,6 +3,8 @@ import { ScheduleBlocksPanel } from "@/components/calendar/schedule-blocks-panel
 import { ClinicHoursPanel } from "@/components/calendar/clinic-hours-panel";
 import { DEFAULT_CLINIC_HOURS } from "@/lib/clinic-hours";
 import { getClinicHoursAdmin } from "@/server/actions/clinic-hours.actions";
+import { MeetingLinkPanel } from "@/components/calendar/meeting-link-panel";
+import { getDefaultMeetingUrlAdmin } from "@/server/actions/appointment-reminder.actions";
 import { GoogleCalendarConnect } from "@/components/calendar/google-calendar-connect";
 import { isGoogleCalendarConfigured } from "@/lib/google-calendar/config";
 import { auth } from "@/lib/auth";
@@ -36,6 +38,7 @@ export default async function CalendarPage({
     internalEvents,
     patients,
     clinicHours,
+    defaultMeetingUrl,
   ] = await Promise.all([
     getAllAppointments(),
     adminUserId
@@ -50,6 +53,7 @@ export default async function CalendarPage({
     getInternalEvents(),
     getPatientsList(),
     getClinicHoursAdmin(),
+    getDefaultMeetingUrlAdmin(),
   ]);
 
   return (
@@ -75,6 +79,8 @@ export default async function CalendarPage({
       />
 
       <ClinicHoursPanel initial={clinicHours ?? DEFAULT_CLINIC_HOURS} />
+
+      <MeetingLinkPanel initial={defaultMeetingUrl} />
 
       <ScheduleBlocksPanel
         blockedDays={blockedDays}

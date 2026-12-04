@@ -236,6 +236,8 @@ model Appointment {
   status                     AppointmentStatus       @default(PENDING)
   flow                       AppointmentFlow
   notes                      String?
+  /// Enlace de la videollamada (Meet, Zoom…) que carga la nutricionista.
+  meetingUrl                 String?
   reminderSentAt             DateTime?
   remainderReminder7dSentAt  DateTime?
   remainderReminder3dSentAt  DateTime?

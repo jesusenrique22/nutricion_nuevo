@@ -34,6 +34,7 @@ import { AUTH_BRANDING_SLUG } from "@/types/auth-branding";
 import type { AuthBrandingData } from "@/types/auth-branding";
 import { CONTACTAME_SLUG } from "@/types/contactame";
 import { CLINIC_HOURS_SLUG } from "@/lib/clinic-hours";
+import { DEFAULT_MEETING_LINK_SLUG } from "@/lib/meeting-link";
 import type { ContactameData } from "@/types/contactame";
 
 const tabs = [
@@ -182,7 +183,8 @@ export function PersonalizarTabs({
       b.slug !== CURRENCY_POLICY_SLUG &&
       b.slug !== AUTH_BRANDING_SLUG &&
       b.slug !== CONTACTAME_SLUG &&
-      b.slug !== CLINIC_HOURS_SLUG,
+      b.slug !== CLINIC_HOURS_SLUG &&
+      b.slug !== DEFAULT_MEETING_LINK_SLUG,
   );
 
   const activeTab = tabs.find((t) => t.id === tab)!;

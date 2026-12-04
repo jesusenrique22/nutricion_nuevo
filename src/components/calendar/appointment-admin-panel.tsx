@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { AppointmentDTO } from "@/server/actions/booking.queries";
 import { updateAppointmentStatus } from "@/server/actions/appointment-status.actions";
+import { updateAppointmentMeetingUrl } from "@/server/actions/appointment-reminder.actions";
 import {
   markAdvancePaid,
   markPaymentPaid,
@@ -59,6 +60,11 @@ export function AppointmentAdminPanel({
   const [paymentNote, setPaymentNote] = useState("");
   const [rescheduling, setRescheduling] = useState(false);
   const [changingService, setChangingService] = useState(false);
+  const [savedMeetingUrl, setSavedMeetingUrl] = useState(
+    appointment.meetingUrl ?? "",
+  );
+  const [meetingUrl, setMeetingUrl] = useState(appointment.meetingUrl ?? "");
+  const [meetingMessage, setMeetingMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const actions = statusActions[appointment.status] ?? [];
@@ -83,6 +89,22 @@ export function AppointmentAdminPanel({
         adminNote: paymentNote || undefined,
       });
       setMessage(res.ok ? "Adelanto registrado." : res.message);
+    });
+  }
+
+  function saveMeetingUrl() {
+    setMeetingMessage(null);
+    startTransition(async () => {
+      const res = await updateAppointmentMeetingUrl({
+        appointmentId: appointment.id,
+        meetingUrl,
+      });
+      setMeetingMessage(res.message);
+      if (res.ok) {
+        const saved = res.url ?? "";
+        setSavedMeetingUrl(saved);
+        setMeetingUrl(saved);
+      }
     });
   }
 
@@ -254,6 +276,40 @@ export function AppointmentAdminPanel({
                     phases.remainderStatus}
                 </p>
               </div>
+            )}
+          </div>
+        )}
+
+        {appointment.modality === "ONLINE" &&
+          ["PENDING", "CONFIRMED"].includes(appointment.status) && (
+          <div className="mt-6">
+            <h3 className="text-sm font-bold">Enlace de la consulta</h3>
+            <p className="mt-1 text-xs text-foreground/55">
+              Va en el recordatorio y en el evento de Google Calendar. Si lo
+              dejás vacío se usa el enlace fijo de consultas online (si
+              configuraste uno).
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <input
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                value={meetingUrl}
+                onChange={(e) => setMeetingUrl(e.target.value)}
+                placeholder="https://meet.google.com/..."
+                className="min-w-0 flex-1 rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+              <button
+                type="button"
+                disabled={isPending || meetingUrl.trim() === savedMeetingUrl}
+                onClick={saveMeetingUrl}
+                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+              >
+                Guardar
+              </button>
+            </div>
+            {meetingMessage && (
+              <p className="mt-2 text-xs text-foreground/70">{meetingMessage}</p>
             )}
           </div>
         )}
