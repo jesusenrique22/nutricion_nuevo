@@ -10,6 +10,7 @@ import {
   updateCartItemQuantity,
   type CartItemDTO,
 } from "@/server/actions/cart.actions";
+import { couponAppliesToItem, type CouponScopeRule } from "@/lib/coupon-scope";
 import { formatMoney } from "@/lib/currency/format";
 import type { SupportedCurrency } from "@/lib/currency/types";
 
@@ -211,59 +212,99 @@ export function CartLineItem({
   );
 }
 
+type CartCouponForTotals = {
+  percentOff: number;
+  rule: CouponScopeRule;
+} | null;
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 /**
- * Total a pagar ahora. El cupón NO se descuenta acá: aplica solo a consultas y
- * se resta del último pago, así que el adelanto se abona completo.
+ * Lo que se paga ahora por un ítem con el cupón, y cuánto del descuento queda
+ * para el saldo de una cita. Replica el checkout del servidor: en consultas el
+ * descuento se resta primero del saldo final y, si lo supera, del adelanto;
+ * en recursos y productos se descuenta del precio directamente.
  */
+function lineWithCoupon(
+  item: CartItemDTO,
+  coupon: CartCouponForTotals,
+): { dueNow: number; savedLater: number } {
+  const line = lineAmount(item);
+  const pct =
+    coupon && couponAppliesToItem(coupon.rule, item)
+      ? Math.min(100, Math.max(0, Math.round(coupon.percentOff)))
+      : 0;
+  if (pct <= 0) return { dueNow: line, savedLater: 0 };
+
+  if (item.type === "APPOINTMENT") {
+    const full = Number(item.fullPrice ?? item.price ?? 0);
+    if (!Number.isFinite(full) || full <= 0) return { dueNow: line, savedLater: 0 };
+    const discount = round2((full * pct) / 100);
+    const remainder = Math.max(0, full - line);
+    const fromRemainder = Math.min(discount, remainder);
+    return {
+      dueNow: round2(Math.max(0, line - (discount - fromRemainder))),
+      savedLater: round2(fromRemainder),
+    };
+  }
+
+  return { dueNow: round2((line * (100 - pct)) / 100), savedLater: 0 };
+}
+
+/** Total a pagar ahora, con el cupón aplicado solo a los ítems que alcanza. */
 export function cartItemsTotal(
   items: CartItemDTO[],
   convert: (amount: string | number, from: SupportedCurrency) => number,
   displayCurrency: SupportedCurrency,
-  discountPercent?: number | null,
+  coupon?: CartCouponForTotals,
 ): {
   label: string;
   units: number;
   hasPriced: boolean;
+  /** Total a pagar ahora, ya con el descuento. */
   rawSum: number;
-  /** Ahorro del cupón, que se verá recién en el saldo de la consulta. */
+  /** Resumen del ahorro del cupón. */
   discountLabel?: string;
 } {
   let sum = 0;
   let hasPriced = false;
   let units = 0;
-  let appointmentFullSum = 0;
+  let savedNow = 0;
+  let savedLater = 0;
 
   for (const item of items) {
     units += item.quantity ?? 1;
     const line = lineAmount(item);
     if (line > 0) hasPriced = true;
-    sum += convert(line, itemCurrency(item));
-
-    if (item.type === "APPOINTMENT" && item.fullPrice) {
-      appointmentFullSum += convert(
-        Number(item.fullPrice),
-        itemCurrency(item),
-      );
-    }
+    const currency = itemCurrency(item);
+    const priced = lineWithCoupon(item, coupon ?? null);
+    sum += convert(priced.dueNow, currency);
+    savedNow += convert(line - priced.dueNow, currency);
+    savedLater += convert(priced.savedLater, currency);
   }
 
-  const pct =
-    discountPercent && discountPercent > 0
-      ? Math.min(100, Math.max(0, Math.round(discountPercent)))
-      : 0;
-  const savings =
-    pct > 0 && appointmentFullSum > 0
-      ? Math.round(appointmentFullSum * pct) / 100
-      : 0;
+  const parts: string[] = [];
+  if (savedNow > 0.004) {
+    parts.push(`ahorrás ${formatMoney(savedNow, displayCurrency)} en este pago`);
+  }
+  if (savedLater > 0.004) {
+    parts.push(
+      `${formatMoney(savedLater, displayCurrency)} se descuentan del saldo final de la consulta`,
+    );
+  }
 
   return {
     units,
     hasPriced,
     rawSum: sum,
     discountLabel:
-      savings > 0
-        ? `−${pct}% sobre la consulta (${formatMoney(savings, displayCurrency)}), se descuenta del saldo final`
+      coupon && parts.length > 0
+        ? `−${coupon.percentOff}%: ${parts.join(" y ")}`
         : undefined,
-    label: !hasPriced ? "Gratis" : formatMoney(sum, displayCurrency),
+    label: !hasPriced
+      ? "Gratis"
+      : formatMoney(Math.max(0, sum), displayCurrency),
   };
 }

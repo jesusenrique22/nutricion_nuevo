@@ -16,12 +16,20 @@ import {
   normalizeCouponCode,
   type CouponDuration,
 } from "@/lib/coupons";
+import { COUPON_SCOPE_OPTIONS, type CouponScope } from "@/lib/coupon-scope";
 import {
   createCoupon,
   deleteCoupon,
   updateCouponMaxRedemptions,
+  updateCouponScope,
   type AdminCouponDTO,
 } from "@/server/actions/coupon.actions";
+
+export type CouponServiceOption = {
+  id: string;
+  name: string;
+  isPublished: boolean;
+};
 
 const inputClass =
   "w-full rounded-xl border border-foreground/15 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary";
@@ -120,7 +128,207 @@ function CouponMaxRedemptionsEditor({
   );
 }
 
-export function AdminCouponsPanel({ coupons }: { coupons: AdminCouponDTO[] }) {
+/** Elegir a qué aplica un cupón: toda la web, todas las consultas o algunas. */
+function CouponScopePicker({
+  scope,
+  selectedIds,
+  services,
+  disabled,
+  onScopeChange,
+  onSelectedChange,
+}: {
+  scope: CouponScope;
+  selectedIds: string[];
+  services: CouponServiceOption[];
+  disabled: boolean;
+  onScopeChange: (scope: CouponScope) => void;
+  onSelectedChange: (ids: string[]) => void;
+}) {
+  const hint = COUPON_SCOPE_OPTIONS.find((o) => o.value === scope)?.hint;
+
+  function toggle(id: string) {
+    onSelectedChange(
+      selectedIds.includes(id)
+        ? selectedIds.filter((x) => x !== id)
+        : [...selectedIds, id],
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {COUPON_SCOPE_OPTIONS.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            disabled={disabled}
+            onClick={() => onScopeChange(opt.value)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${
+              scope === opt.value
+                ? "bg-primary text-primary-foreground"
+                : "border border-foreground/15 bg-white hover:bg-muted/40"
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      {hint && <p className="text-xs text-foreground/50">{hint}</p>}
+
+      {scope === "SELECTED_CONSULTATIONS" && (
+        <div className="rounded-xl border border-foreground/10 bg-muted/10 p-3">
+          {services.length === 0 ? (
+            <p className="text-sm text-foreground/50">
+              Todavía no hay servicios cargados.
+            </p>
+          ) : (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {services.map((service) => (
+                <li key={service.id}>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      disabled={disabled}
+                      checked={selectedIds.includes(service.id)}
+                      onChange={() => toggle(service.id)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    <span>
+                      {service.name}
+                      {!service.isPublished && (
+                        <span className="ml-1 text-xs text-foreground/45">
+                          (no publicado)
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          {selectedIds.length === 0 && services.length > 0 && (
+            <p className="mt-2 text-xs text-amber-700">
+              Elegí al menos un servicio.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Muestra a qué aplica un cupón y permite cambiarlo. */
+function CouponScopeEditor({
+  coupon,
+  services,
+  disabled,
+  onSaved,
+}: {
+  coupon: AdminCouponDTO;
+  services: CouponServiceOption[];
+  disabled: boolean;
+  onSaved: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [scope, setScope] = useState<CouponScope>(coupon.scope);
+  const [selectedIds, setSelectedIds] = useState(coupon.consultationTypeIds);
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, startSave] = useTransition();
+
+  function reset() {
+    setScope(coupon.scope);
+    setSelectedIds(coupon.consultationTypeIds);
+    setError(null);
+  }
+
+  function handleSave() {
+    setError(null);
+    startSave(async () => {
+      const res = await updateCouponScope({
+        couponId: coupon.id,
+        scope,
+        consultationTypeIds: selectedIds,
+      });
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+      setEditing(false);
+      onSaved();
+    });
+  }
+
+  if (!editing) {
+    return (
+      <p className="mt-2 text-xs text-foreground/60">
+        Aplica a:{" "}
+        <span className="font-semibold text-foreground/80">
+          {coupon.scopeLabel}
+        </span>{" "}
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => {
+            reset();
+            setEditing(true);
+          }}
+          className="ml-1 font-semibold text-primary underline disabled:opacity-50"
+        >
+          Cambiar
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-3 space-y-2">
+      <p className="text-xs font-semibold uppercase tracking-wide text-foreground/55">
+        Aplica a
+      </p>
+      <CouponScopePicker
+        scope={scope}
+        selectedIds={selectedIds}
+        services={services}
+        disabled={disabled || isSaving}
+        onScopeChange={setScope}
+        onSelectedChange={setSelectedIds}
+      />
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={disabled || isSaving}
+          onClick={handleSave}
+          className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+        >
+          {isSaving ? "Guardando…" : "Guardar"}
+        </button>
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={() => {
+            reset();
+            setEditing(false);
+          }}
+          className="rounded-full border border-foreground/15 px-4 py-1.5 text-xs font-semibold hover:bg-muted/40"
+        >
+          Cancelar
+        </button>
+      </div>
+      <p className="text-xs text-foreground/45">
+        El cambio vale para los próximos pedidos; no modifica los ya hechos.
+      </p>
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+export function AdminCouponsPanel({
+  coupons,
+  services,
+}: {
+  coupons: AdminCouponDTO[];
+  services: CouponServiceOption[];
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [codeMode, setCodeMode] = useState<"custom" | "random">("custom");
@@ -128,6 +336,8 @@ export function AdminCouponsPanel({ coupons }: { coupons: AdminCouponDTO[] }) {
   const [percentOff, setPercentOff] = useState("10");
   const [duration, setDuration] = useState<CouponDuration>("ONE_MONTH");
   const [maxRedemptions, setMaxRedemptions] = useState("");
+  const [scope, setScope] = useState<CouponScope>("ALL_CONSULTATIONS");
+  const [scopeServiceIds, setScopeServiceIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [lastCreated, setLastCreated] = useState<string | null>(null);
 
@@ -156,6 +366,8 @@ export function AdminCouponsPanel({ coupons }: { coupons: AdminCouponDTO[] }) {
         percentOff: Number(percentOff),
         duration,
         maxRedemptions,
+        scope,
+        consultationTypeIds: scopeServiceIds,
       });
       if (!res.ok) {
         setError(res.message);
@@ -166,6 +378,8 @@ export function AdminCouponsPanel({ coupons }: { coupons: AdminCouponDTO[] }) {
       setPercentOff("10");
       setDuration("ONE_MONTH");
       setMaxRedemptions("");
+      setScope("ALL_CONSULTATIONS");
+      setScopeServiceIds([]);
       router.refresh();
     });
   }
@@ -193,7 +407,8 @@ export function AdminCouponsPanel({ coupons }: { coupons: AdminCouponDTO[] }) {
         </h2>
         <p className="mt-1 text-sm text-foreground/55">
           Creá un código escrito por vos o generá uno aleatorio. Elegí el % de
-          descuento y por cuánto tiempo estará disponible.
+          descuento, por cuánto tiempo estará disponible y a qué aplica. En
+          cada compra se puede usar un solo cupón.
         </p>
 
         <form onSubmit={handleCreate} className="mt-5 space-y-4">
@@ -311,6 +526,20 @@ export function AdminCouponsPanel({ coupons }: { coupons: AdminCouponDTO[] }) {
             </label>
           </div>
 
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-semibold uppercase tracking-wide text-foreground/55">
+              Aplica a
+            </legend>
+            <CouponScopePicker
+              scope={scope}
+              selectedIds={scopeServiceIds}
+              services={services}
+              disabled={isPending}
+              onScopeChange={setScope}
+              onSelectedChange={setScopeServiceIds}
+            />
+          </fieldset>
+
           {error && (
             <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
@@ -356,6 +585,12 @@ export function AdminCouponsPanel({ coupons }: { coupons: AdminCouponDTO[] }) {
                     {COUPON_DURATION_LABELS[coupon.duration]} · vence{" "}
                     {fmtDate(coupon.expiresAt)}
                   </p>
+                  <CouponScopeEditor
+                    coupon={coupon}
+                    services={services}
+                    disabled={isPending}
+                    onSaved={() => router.refresh()}
+                  />
                   <CouponMaxRedemptionsEditor
                     coupon={coupon}
                     disabled={isPending}
@@ -392,7 +627,8 @@ export function AdminCouponsPanel({ coupons }: { coupons: AdminCouponDTO[] }) {
                     {coupon.code}
                   </p>
                   <p className="text-sm text-foreground/50">
-                    {coupon.percentOff}% · venció {fmtDate(coupon.expiresAt)}
+                    {coupon.percentOff}% · {coupon.scopeLabel} · venció{" "}
+                    {fmtDate(coupon.expiresAt)}
                   </p>
                   <p className="mt-0.5 text-xs text-foreground/45">
                     Canjes: {coupon.redemptionCount} /{" "}

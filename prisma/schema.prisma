@@ -104,6 +104,16 @@ enum ReviewTopic {
   CARE
 }
 
+/// A qué partes de la web aplica un cupón.
+enum CouponScope {
+  /// Consultas, recursos y productos (no el saldo de citas ya agendadas).
+  ALL_SITE
+  /// Todas las consultas.
+  ALL_CONSULTATIONS
+  /// Solo las consultas de consultationTypeIds.
+  SELECTED_CONSULTATIONS
+}
+
 enum CouponDuration {
   ONE_DAY
   ONE_WEEK
@@ -725,20 +735,23 @@ model CartItem {
 // ──────────────────────────────────────────────
 
 model Coupon {
-  id             String             @id @default(cuid())
-  code           String             @unique
-  percentOff     Int
-  duration       CouponDuration
+  id                  String             @id @default(cuid())
+  code                String             @unique
+  percentOff          Int
+  duration            CouponDuration
   /// Límite total de canjes (null = ilimitado). Cada paciente sigue pudiendo usarlo una vez.
-  maxRedemptions Int?
-  startsAt       DateTime           @default(now())
-  expiresAt      DateTime?
-  active         Boolean            @default(true)
-  createdById    String?
-  createdBy      User?              @relation("CouponsCreated", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
-  redemptions    CouponRedemption[]
+  maxRedemptions      Int?
+  scope               CouponScope        @default(ALL_CONSULTATIONS)
+  /// Servicios incluidos cuando scope = SELECTED_CONSULTATIONS.
+  consultationTypeIds String[]           @default([])
+  startsAt            DateTime           @default(now())
+  expiresAt           DateTime?
+  active              Boolean            @default(true)
+  createdById         String?
+  createdBy           User?              @relation("CouponsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  redemptions         CouponRedemption[]
 
   @@index([active, expiresAt])
 }

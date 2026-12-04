@@ -529,7 +529,7 @@ export async function submitCart(options?: {
     }
 
     const { resolveCouponForCheckout, recordCouponRedemption } = await import(
-      "@/server/actions/coupon.actions"
+      "@/server/services/coupon.service"
     );
     const couponResult = await resolveCouponForCheckout({
       userId: session.user.id,
@@ -539,7 +539,18 @@ export async function submitCart(options?: {
       return { ok: false, message: couponResult.message };
     }
     const appliedCoupon = couponResult.coupon;
-    const couponPercentOff = appliedCoupon?.percentOff ?? 0;
+    const couponRule = appliedCoupon
+      ? {
+          scope: appliedCoupon.scope,
+          consultationTypeIds: appliedCoupon.consultationTypeIds,
+        }
+      : null;
+    const { couponAppliesToItem } = await import("@/lib/coupon-scope");
+    /** % de descuento para un ítem del carrito: 0 si el cupón no lo alcanza. */
+    const percentFor = (item: Parameters<typeof couponAppliesToItem>[1]) =>
+      appliedCoupon && couponRule && couponAppliesToItem(couponRule, item)
+        ? appliedCoupon.percentOff
+        : 0;
 
     const productsCatalog = items.some((i) => i.type === "PRODUCT")
       ? await getProducts()
@@ -565,27 +576,34 @@ export async function submitCart(options?: {
       });
 
     const { applyPercentOff } = await import("@/lib/coupon-math");
-    const discountedAmount = (amount: number) =>
-      couponPercentOff > 0
-        ? applyPercentOff(amount, couponPercentOff).toNumber()
-        : amount;
+    const discountedAmount = (amount: number, percent: number) =>
+      percent > 0 ? applyPercentOff(amount, percent).toNumber() : amount;
 
     const remainderItems = items.filter(
       (item): item is typeof item & { appointmentId: string } =>
         item.type === "APPOINTMENT_REMAINDER" && !!item.appointmentId,
     );
 
-    // El cupón solo alcanza a las consultas: recursos y productos se cobran plenos.
+    // Hay que pagar si algo queda con precio después del cupón (según su alcance).
     const requiresPayment =
       items.some(
         (i) =>
-          (i.type === "RESOURCE" && i.resource && i.resource.price.toNumber() > 0) ||
+          (i.type === "RESOURCE" &&
+            i.resource &&
+            discountedAmount(i.resource.price.toNumber(), percentFor(i)) > 0) ||
           (i.type === "APPOINTMENT" &&
             i.consultationType &&
-            discountedAmount(i.consultationType.price.toNumber()) > 0),
+            discountedAmount(i.consultationType.price.toNumber(), percentFor(i)) >
+              0),
       ) ||
       remainderItems.length > 0 ||
-      productItems.some((item) => item.product.price * (item.quantity ?? 1) > 0);
+      productItems.some(
+        (item) =>
+          discountedAmount(
+            item.product.price * (item.quantity ?? 1),
+            percentFor({ type: "PRODUCT" }),
+          ) > 0,
+      );
 
     if (requiresPayment) {
       const policy = await getPaymentCheckoutPolicy();
@@ -692,14 +710,17 @@ export async function submitCart(options?: {
       })),
       productItems,
       paymentPayload,
-      couponPercentOff: couponPercentOff > 0 ? couponPercentOff : null,
+      coupon:
+        appliedCoupon && couponRule
+          ? { percentOff: appliedCoupon.percentOff, rule: couponRule }
+          : null,
     });
 
     if (!result.ok) {
       return { ok: false, message: result.message };
     }
 
-    if (appliedCoupon && appointmentItems.length > 0) {
+    if (appliedCoupon && items.some((item) => percentFor(item) > 0)) {
       try {
         await recordCouponRedemption({
           couponId: appliedCoupon.id,
@@ -712,7 +733,10 @@ export async function submitCart(options?: {
     }
 
     for (const item of resourceItems) {
-      if (item.resource.price.toNumber() === 0) {
+      // Gratis de lista o gracias a un cupón del 100%: ya quedó desbloqueado.
+      if (
+        discountedAmount(item.resource.price.toNumber(), percentFor(item)) === 0
+      ) {
         try {
           await createNotification({
             recipientId: session.user.id,

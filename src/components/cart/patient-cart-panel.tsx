@@ -12,6 +12,7 @@ import { PaymentMethodsCard } from "@/components/cart/payment-methods-card";
 import { useDisplayPrice } from "@/components/currency/display-price";
 import { formatMoney } from "@/lib/currency/format";
 import { normalizeCouponCode } from "@/lib/coupons";
+import { couponAppliesToItem } from "@/lib/coupon-scope";
 import { submitCart, type CartItemDTO } from "@/server/actions/cart.actions";
 import {
   validateCouponForCart,
@@ -85,44 +86,39 @@ export function PatientCartPanel({
     [items],
   );
 
-  const totals = useMemo(
+  const couponForTotals = useMemo(
     () =>
-      cartItemsTotal(
-        items,
-        convert,
-        displayCurrency,
-        appliedCoupon?.percentOff,
-      ),
-    [items, convert, displayCurrency, appliedCoupon?.percentOff],
+      appliedCoupon
+        ? {
+            percentOff: appliedCoupon.percentOff,
+            rule: {
+              scope: appliedCoupon.scope,
+              consultationTypeIds: appliedCoupon.consultationTypeIds,
+            },
+          }
+        : null,
+    [appliedCoupon],
   );
 
-  // Un cupón al 100% solo puede dejar en cero un carrito de puras consultas:
-  // recursos y productos nunca reciben descuento.
-  const hasConsultationInCart =
-    grouped.appointments.length > 0 || grouped.remainderAppointments.length > 0;
+  const totals = useMemo(
+    () => cartItemsTotal(items, convert, displayCurrency, couponForTotals),
+    [items, convert, displayCurrency, couponForTotals],
+  );
+
+  // Si se quita del carrito lo último a lo que aplicaba el cupón, se quita el cupón.
+  const couponStillApplies =
+    !couponForTotals ||
+    items.some((item) => couponAppliesToItem(couponForTotals.rule, item));
 
   useEffect(() => {
-    if (!hasConsultationInCart && appliedCoupon) {
+    if (!couponStillApplies) {
       setAppliedCoupon(null);
       setCouponInput("");
     }
-  }, [hasConsultationInCart, appliedCoupon]);
+  }, [couponStillApplies]);
 
-  const onlyAppointmentsArePaid = useMemo(
-    () =>
-      items
-        .filter((i) => i.price && Number(i.price) > 0)
-        .every((i) => i.type === "APPOINTMENT"),
-    [items],
-  );
-
-  const needsPaymentFields =
-    hasPaidItems &&
-    !(
-      appliedCoupon &&
-      appliedCoupon.percentOff >= 100 &&
-      onlyAppointmentsArePaid
-    );
+  // Un cupón al 100% puede dejar el pedido en cero: entonces no se pide pago.
+  const needsPaymentFields = hasPaidItems && totals.rawSum > 0.004;
 
   const appointmentTotalHint = useMemo(() => {
     const splitAppts = items.filter(
@@ -142,26 +138,30 @@ export function PatientCartPanel({
     }
 
     let fullSum = 0;
+    let discounted = 0;
     for (const item of splitAppts) {
-      fullSum += convert(
+      const full = convert(
         Number(item.fullPrice),
         item.currency === "USD" ? "USD" : "ARS",
       );
+      const itemPct =
+        couponForTotals && couponAppliesToItem(couponForTotals.rule, item)
+          ? couponForTotals.percentOff
+          : 0;
+      fullSum += full;
+      discounted += itemPct > 0 ? Math.round(full * (100 - itemPct)) / 100 : full;
     }
-    const pct = appliedCoupon?.percentOff ?? 0;
-    const discounted =
-      pct > 0 ? Math.round(fullSum * (100 - pct)) / 100 : fullSum;
     const totalLabel = formatMoney(discounted, displayCurrency);
-    if (pct > 0) {
+    if (discounted < fullSum) {
       const origLabel = formatMoney(fullSum, displayCurrency);
       const savingsLabel = formatMoney(fullSum - discounted, displayCurrency);
-      return `Total de la cita con cupón: ${totalLabel} (antes ${origLabel} · ahorro de ${savingsLabel}). El adelanto se abona completo y el descuento se resta del saldo final.`;
+      return `Total de la cita con cupón: ${totalLabel} (antes ${origLabel} · ahorro de ${savingsLabel}). El descuento se resta del saldo final (si es mayor que el saldo, también del adelanto).`;
     }
     if (hasAdvance) {
       return `Total de la cita: ${totalLabel} · acá pagás solo la cuota de adelanto`;
     }
     return undefined;
-  }, [items, convert, displayCurrency, appliedCoupon?.percentOff]);
+  }, [items, convert, displayCurrency, couponForTotals]);
 
   const missingFields = useMemo(() => {
     if (!needsPaymentFields) return [];
@@ -413,18 +413,18 @@ export function PatientCartPanel({
             <label className="block text-xs font-semibold uppercase tracking-wide text-foreground/55">
               Cupón de descuento
             </label>
-            {!hasConsultationInCart ? (
-              <p className="text-xs text-foreground/50">
-                Los cupones solo aplican a consultas. Agregá una cita al carrito
-                para usar uno.
-              </p>
-            ) : appliedCoupon ? (
+            {appliedCoupon ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2">
-                <p className="text-sm font-semibold text-emerald-900">
-                  <span className="font-mono">{appliedCoupon.code}</span>
-                  {" · "}
-                  {appliedCoupon.percentOff}% off
-                </p>
+                <div>
+                  <p className="text-sm font-semibold text-emerald-900">
+                    <span className="font-mono">{appliedCoupon.code}</span>
+                    {" · "}
+                    {appliedCoupon.percentOff}% off
+                  </p>
+                  <p className="text-xs text-emerald-800/80">
+                    Aplica a: {appliedCoupon.scopeLabel}
+                  </p>
+                </div>
                 <button
                   type="button"
                   disabled={isPending}

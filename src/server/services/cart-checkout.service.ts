@@ -26,6 +26,7 @@ import {
 } from "@/lib/scheduling-errors";
 import { applyPercentOff } from "@/lib/coupon-math";
 import { clampPercentOff } from "@/lib/coupons";
+import { couponAppliesToItem, type CouponScopeRule } from "@/lib/coupon-scope";
 import { applyRemainderCartPayment } from "@/lib/appointment-remainder-checkout";
 
 type PurchaseNotifyItem = { title: string; kind: PurchaseItemKind };
@@ -195,21 +196,32 @@ export async function fulfillCartCheckout(params: {
   resourceItems: CartResourceItem[];
   productItems: CartProductItem[];
   paymentPayload: CartPaymentPayload | null;
-  /** Porcentaje de descuento del cupón (1–100). */
-  couponPercentOff?: number | null;
+  /** Cupón aplicado: porcentaje (1–100) y a qué ítems alcanza. */
+  coupon?: { percentOff: number; rule: CouponScopeRule } | null;
 }): Promise<
   | { ok: true; newAppointmentIds: string[] }
   | { ok: false; message: string }
 > {
   const newAppointmentIds: string[] = [];
-  // El cupón aplica SOLO a las consultas: recursos y productos van a precio pleno.
-  const percentOff = params.couponPercentOff
-    ? clampPercentOff(params.couponPercentOff)
-    : 0;
-  const consultationDiscount = (price: Prisma.Decimal): Prisma.Decimal =>
-    percentOff > 0
-      ? price.sub(applyPercentOff(price, percentOff)).toDecimalPlaces(2)
-      : new Prisma.Decimal(0);
+  // Cada ítem lleva descuento solo si el alcance del cupón lo incluye.
+  const coupon = params.coupon;
+  const couponPercent = coupon ? clampPercentOff(coupon.percentOff) : 0;
+  const percentFor = (item: Parameters<typeof couponAppliesToItem>[1]) =>
+    coupon && couponPercent > 0 && couponAppliesToItem(coupon.rule, item)
+      ? couponPercent
+      : 0;
+  const discounted = (price: Prisma.Decimal, percent: number) =>
+    percent > 0 ? applyPercentOff(price, percent) : price.toDecimalPlaces(2);
+  const resourcePrice = (item: CartResourceItem) =>
+    discounted(
+      new Prisma.Decimal(item.resource.price),
+      percentFor({ type: "RESOURCE" }),
+    );
+  const productLinePrice = (item: CartProductItem) =>
+    discounted(
+      new Prisma.Decimal(item.product.price * Math.max(1, item.quantity ?? 1)),
+      percentFor({ type: "PRODUCT" }),
+    );
 
   for (const item of params.appointmentItems) {
     const reusable = await findReusableCartAppointment({
@@ -219,7 +231,13 @@ export async function fulfillCartCheckout(params: {
     });
 
     const listPrice = new Prisma.Decimal(item.consultationType.price);
-    const discountAmount = consultationDiscount(listPrice);
+    const percentOff = percentFor({
+      type: "APPOINTMENT",
+      consultationTypeId: item.consultationTypeId,
+    });
+    const discountAmount = listPrice
+      .sub(discounted(listPrice, percentOff))
+      .toDecimalPlaces(2);
     const payableTotal = listPrice.sub(discountAmount);
 
     let appointmentId: string;
@@ -293,7 +311,7 @@ export async function fulfillCartCheckout(params: {
 
   await prisma.$transaction(async (tx) => {
     for (const item of params.resourceItems) {
-      const priceDec = new Prisma.Decimal(item.resource.price);
+      const priceDec = resourcePrice(item);
       const isFree = priceDec.toNumber() === 0;
       const paidPayload =
         !isFree && params.paymentPayload
@@ -337,8 +355,7 @@ export async function fulfillCartCheckout(params: {
 
     for (const item of params.productItems) {
       const qty = Math.max(1, item.quantity ?? 1);
-      const unitPrice = item.product.price;
-      const lineDec = new Prisma.Decimal(unitPrice * qty);
+      const lineDec = productLinePrice(item);
       const isFree = lineDec.toNumber() <= 0;
       const paidPayload =
         !isFree && params.paymentPayload
@@ -393,7 +410,7 @@ export async function fulfillCartCheckout(params: {
   const grantedPurchases: PurchaseNotifyItem[] = [];
 
   for (const item of params.resourceItems) {
-    const isFree = new Prisma.Decimal(item.resource.price).toNumber() === 0;
+    const isFree = resourcePrice(item).toNumber() === 0;
     if (isFree) {
       grantedPurchases.push({ title: item.resource.title, kind: "RESOURCE" });
       await notifyReviewRequested({
@@ -408,8 +425,7 @@ export async function fulfillCartCheckout(params: {
   }
 
   for (const item of params.productItems) {
-    const qty = Math.max(1, item.quantity ?? 1);
-    const isFree = new Prisma.Decimal(item.product.price * qty).toNumber() <= 0;
+    const isFree = productLinePrice(item).toNumber() <= 0;
     if (isFree) {
       grantedPurchases.push({ title: item.product.name, kind: "PRODUCT" });
       await notifyReviewRequested({

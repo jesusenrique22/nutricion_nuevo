@@ -9,15 +9,27 @@ import {
   expiresAtFromDuration,
   generateRandomCouponCode,
   hasRedemptionsRemaining,
-  isCouponCurrentlyValid,
   isCouponDuration,
   isValidCouponCodeFormat,
   normalizeCouponCode,
   parseMaxRedemptionsInput,
   type CouponDuration,
 } from "@/lib/coupons";
+import {
+  describeCouponScope,
+  isCouponScope,
+  type CouponScope,
+} from "@/lib/coupon-scope";
 import { prisma } from "@/server/db/prisma";
+import {
+  consultationNamesById,
+  resolveCouponForCart,
+  scopeRuleOf,
+  type AppliedCouponDTO,
+} from "@/server/services/coupon.service";
 import { formatActionError } from "@/lib/db-errors";
+
+export type { AppliedCouponDTO } from "@/server/services/coupon.service";
 
 export type CouponActionResult =
   | { ok: true }
@@ -29,6 +41,10 @@ export type AdminCouponDTO = {
   percentOff: number;
   duration: CouponDuration;
   maxRedemptions: number | null;
+  scope: CouponScope;
+  consultationTypeIds: string[];
+  /** "Toda la web", "Todas las consultas" o los nombres de los servicios. */
+  scopeLabel: string;
   startsAt: string;
   expiresAt: string | null;
   active: boolean;
@@ -38,24 +54,62 @@ export type AdminCouponDTO = {
   isExhausted: boolean;
 };
 
-export type AppliedCouponDTO = {
-  id: string;
-  code: string;
-  percentOff: number;
-};
+/**
+ * Valida el alcance elegido en el admin. Con "solo algunos servicios" exige al
+ * menos uno, y descarta ids que no existen.
+ */
+async function parseScopeInput(input: {
+  scope?: string;
+  consultationTypeIds?: string[];
+}): Promise<
+  | { ok: true; scope: CouponScope; consultationTypeIds: string[] }
+  | { ok: false; message: string }
+> {
+  const scope = input.scope ?? "ALL_CONSULTATIONS";
+  if (!isCouponScope(scope)) {
+    return { ok: false, message: "Alcance del cupón no válido." };
+  }
+  if (scope !== "SELECTED_CONSULTATIONS") {
+    return { ok: true, scope, consultationTypeIds: [] };
+  }
 
-function toAdminDto(row: {
+  const requested = [...new Set(input.consultationTypeIds ?? [])];
+  const existing = requested.length
+    ? await prisma.consultationType.findMany({
+        where: { id: { in: requested } },
+        select: { id: true },
+      })
+    : [];
+  if (existing.length === 0) {
+    return {
+      ok: false,
+      message: "Elegí al menos un servicio al que aplique el cupón.",
+    };
+  }
+  return {
+    ok: true,
+    scope,
+    consultationTypeIds: existing.map((t) => t.id),
+  };
+}
+
+function toAdminDto(
+  row: {
   id: string;
   code: string;
   percentOff: number;
   duration: CouponDuration;
   maxRedemptions: number | null;
+  scope: CouponScope;
+  consultationTypeIds: string[];
   startsAt: Date;
   expiresAt: Date | null;
   active: boolean;
   createdAt: Date;
   _count: { redemptions: number };
-}): AdminCouponDTO {
+  },
+  consultationNames: Record<string, string>,
+): AdminCouponDTO {
   const expired =
     row.expiresAt !== null && row.expiresAt.getTime() <= Date.now();
   const exhausted = !hasRedemptionsRemaining({
@@ -68,6 +122,9 @@ function toAdminDto(row: {
     percentOff: row.percentOff,
     duration: row.duration,
     maxRedemptions: row.maxRedemptions,
+    scope: row.scope,
+    consultationTypeIds: row.consultationTypeIds,
+    scopeLabel: describeCouponScope(scopeRuleOf(row), consultationNames),
     startsAt: row.startsAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
     active: row.active,
@@ -82,12 +139,15 @@ export async function listCouponsAdmin(): Promise<AdminCouponDTO[]> {
   const admin = await requireAdmin();
   if (!admin) return [];
 
-  const rows = await prisma.coupon.findMany({
-    where: { active: true },
-    include: { _count: { select: { redemptions: true } } },
-    orderBy: { createdAt: "desc" },
-  });
-  return rows.map(toAdminDto);
+  const [rows, names] = await Promise.all([
+    prisma.coupon.findMany({
+      where: { active: true },
+      include: { _count: { select: { redemptions: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    consultationNamesById(),
+  ]);
+  return rows.map((row) => toAdminDto(row, names));
 }
 
 export async function createCoupon(input: {
@@ -96,6 +156,8 @@ export async function createCoupon(input: {
   percentOff: number;
   duration: string;
   maxRedemptions?: string;
+  scope?: string;
+  consultationTypeIds?: string[];
 }): Promise<CouponActionResult & { code?: string }> {
   try {
     const admin = await requireAdmin();
@@ -138,6 +200,9 @@ export async function createCoupon(input: {
       };
     }
 
+    const scopeParsed = await parseScopeInput(input);
+    if (!scopeParsed.ok) return scopeParsed;
+
     const startsAt = new Date();
     const expiresAt = expiresAtFromDuration(input.duration, startsAt);
 
@@ -148,6 +213,8 @@ export async function createCoupon(input: {
           percentOff,
           duration: input.duration,
           maxRedemptions: maxParsed,
+          scope: scopeParsed.scope,
+          consultationTypeIds: scopeParsed.consultationTypeIds,
           startsAt,
           expiresAt,
           active: true,
@@ -221,6 +288,42 @@ export async function updateCouponMaxRedemptions(input: {
   }
 }
 
+/** Cambia a qué aplica un cupón ya creado. No toca pedidos ya hechos. */
+export async function updateCouponScope(input: {
+  couponId: string;
+  scope: string;
+  consultationTypeIds?: string[];
+}): Promise<CouponActionResult> {
+  try {
+    const admin = await requireAdmin();
+    if (!admin) return { ok: false, message: "No autorizado." };
+
+    const scopeParsed = await parseScopeInput(input);
+    if (!scopeParsed.ok) return scopeParsed;
+
+    const coupon = await prisma.coupon.findUnique({
+      where: { id: input.couponId },
+      select: { active: true },
+    });
+    if (!coupon || !coupon.active) {
+      return { ok: false, message: "Cupón no encontrado." };
+    }
+
+    await prisma.coupon.update({
+      where: { id: input.couponId },
+      data: {
+        scope: scopeParsed.scope,
+        consultationTypeIds: scopeParsed.consultationTypeIds,
+      },
+    });
+
+    revalidatePath("/dashboard/admin/cupones");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, message: formatActionError(err) };
+  }
+}
+
 export async function deleteCoupon(couponId: string): Promise<CouponActionResult> {
   try {
     const admin = await requireAdmin();
@@ -254,132 +357,8 @@ export async function validateCouponForCart(
     if (!session?.user?.id || session.user.role !== "PATIENT") {
       return { ok: false, message: "No autorizado." };
     }
-
-    const code = normalizeCouponCode(rawCode);
-    if (!code) return { ok: false, message: "Ingresá un código de cupón." };
-
-    // Los cupones son exclusivos de las consultas.
-    const appointmentsInCart = await prisma.cartItem.count({
-      where: { userId: session.user.id, type: "APPOINTMENT" },
-    });
-    if (appointmentsInCart === 0) {
-      return {
-        ok: false,
-        message:
-          "Los cupones solo aplican a las consultas. Agregá una cita al carrito para usarlo.",
-      };
-    }
-
-    const coupon = await prisma.coupon.findUnique({
-      where: { code },
-      include: { _count: { select: { redemptions: true } } },
-    });
-    if (!coupon || !isCouponCurrentlyValid(coupon)) {
-      return { ok: false, message: "Cupón inválido o vencido." };
-    }
-
-    if (
-      !hasRedemptionsRemaining({
-        maxRedemptions: coupon.maxRedemptions,
-        redemptionCount: coupon._count.redemptions,
-      })
-    ) {
-      return { ok: false, message: "Este cupón ya alcanzó el límite de usos." };
-    }
-
-    const already = await prisma.couponRedemption.findUnique({
-      where: {
-        couponId_userId: { couponId: coupon.id, userId: session.user.id },
-      },
-    });
-    if (already) {
-      return { ok: false, message: "Ya usaste este cupón." };
-    }
-
-    return {
-      ok: true,
-      coupon: {
-        id: coupon.id,
-        code: coupon.code,
-        percentOff: coupon.percentOff,
-      },
-    };
+    return await resolveCouponForCart(session.user.id, rawCode);
   } catch (err) {
     return { ok: false, message: formatActionError(err) };
   }
-}
-
-/** Uso interno en checkout: valida y devuelve el cupón listo para aplicar. */
-export async function resolveCouponForCheckout(params: {
-  userId: string;
-  rawCode: string | undefined;
-}): Promise<
-  | { ok: true; coupon: { id: string; code: string; percentOff: number } }
-  | { ok: true; coupon: null }
-  | { ok: false; message: string }
-> {
-  const raw = params.rawCode?.trim();
-  if (!raw) return { ok: true, coupon: null };
-
-  // Los cupones son exclusivos de las consultas.
-  const appointmentsInCart = await prisma.cartItem.count({
-    where: { userId: params.userId, type: "APPOINTMENT" },
-  });
-  if (appointmentsInCart === 0) {
-    return {
-      ok: false,
-      message:
-        "Los cupones solo aplican a las consultas. Agregá una cita al carrito para usarlo.",
-    };
-  }
-
-  const code = normalizeCouponCode(raw);
-  const coupon = await prisma.coupon.findUnique({
-    where: { code },
-    include: { _count: { select: { redemptions: true } } },
-  });
-  if (!coupon || !isCouponCurrentlyValid(coupon)) {
-    return { ok: false, message: "Cupón inválido o vencido." };
-  }
-
-  if (
-    !hasRedemptionsRemaining({
-      maxRedemptions: coupon.maxRedemptions,
-      redemptionCount: coupon._count.redemptions,
-    })
-  ) {
-    return { ok: false, message: "Este cupón ya alcanzó el límite de usos." };
-  }
-
-  const already = await prisma.couponRedemption.findUnique({
-    where: {
-      couponId_userId: { couponId: coupon.id, userId: params.userId },
-    },
-  });
-  if (already) {
-    return { ok: false, message: "Ya usaste este cupón." };
-  }
-
-  return {
-    ok: true,
-    coupon: {
-      id: coupon.id,
-      code: coupon.code,
-      percentOff: coupon.percentOff,
-    },
-  };
-}
-
-export async function recordCouponRedemption(params: {
-  couponId: string;
-  userId: string;
-  percentOff: number;
-}) {
-  await prisma.couponRedemption.create({
-    data: {
-      couponId: params.couponId,
-      userId: params.userId,
-      percentOff: params.percentOff,
-    },
-  });
 }
