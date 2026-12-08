@@ -332,25 +332,7 @@ html[data-anttova-splash="skip"] .anttova-splash {
 
 .anttova-splash__logo-img {
   height: auto;
-  width: clamp(7.5rem, 22vw, 10rem);
-}
-
-.anttova-splash__word {
-  margin: 1.35rem 0 0;
-  display: flex;
-  gap: 0.02em;
-  font-size: clamp(2.75rem, 11vw, 5.5rem);
-  font-weight: 200;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-  text-transform: lowercase;
-}
-
-.anttova-splash__letter {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(0.55em);
-  animation: anttova-splash-letter 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  width: clamp(11rem, 42vw, 18rem);
 }
 
 .anttova-splash__tag {
@@ -469,17 +451,11 @@ html[data-anttova-splash="skip"] .anttova-splash {
   .anttova-splash--exit,
   .anttova-splash__eyebrow,
   .anttova-splash__logo,
-  .anttova-splash__letter,
   .anttova-splash__tag,
   .anttova-splash__bar-fill,
   .anttova-splash__glow,
   .anttova-splash__sparks {
     animation: none !important;
-  }
-
-  .anttova-splash__letter {
-    opacity: 1;
-    transform: none;
   }
 
   .anttova-splash--exit {

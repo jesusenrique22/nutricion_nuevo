@@ -260,18 +260,6 @@ export function BrandSplashLoader({
           />
         </div>
 
-        <h1 className="anttova-splash__word" aria-hidden>
-          {"anttova".split("").map((letter, i) => (
-            <span
-              key={`${letter}-${i}`}
-              className="anttova-splash__letter"
-              style={{ animationDelay: `${120 + i * 70}ms` }}
-            >
-              {letter}
-            </span>
-          ))}
-        </h1>
-
         <p className="anttova-splash__tag">Nutrición · Fitness · Wellness</p>
 
         <div className="anttova-splash__bar" aria-hidden>

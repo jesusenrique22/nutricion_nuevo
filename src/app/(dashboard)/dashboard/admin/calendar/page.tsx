@@ -5,6 +5,11 @@ import { DEFAULT_CLINIC_HOURS } from "@/lib/clinic-hours";
 import { getClinicHoursAdmin } from "@/server/actions/clinic-hours.actions";
 import { MeetingLinkPanel } from "@/components/calendar/meeting-link-panel";
 import { getDefaultMeetingUrlAdmin } from "@/server/actions/appointment-reminder.actions";
+import {
+  GoogleBusyPanel,
+  GOOGLE_BUSY_PANEL_DAYS,
+} from "@/components/calendar/google-busy-panel";
+import { getGoogleBusyIntervals } from "@/server/services/google-busy.service";
 import { GoogleCalendarConnect } from "@/components/calendar/google-calendar-connect";
 import { isGoogleCalendarConfigured } from "@/lib/google-calendar/config";
 import { auth } from "@/lib/auth";
@@ -28,6 +33,9 @@ export default async function CalendarPage({
   const session = await auth();
   const adminUserId = session?.user?.id;
 
+  // Redondeado a la hora para aprovechar la memoria corta de la consulta.
+  const busyFrom = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000);
+
   const [
     appointments,
     connection,
@@ -39,6 +47,7 @@ export default async function CalendarPage({
     patients,
     clinicHours,
     defaultMeetingUrl,
+    googleBusy,
   ] = await Promise.all([
     getAllAppointments(),
     adminUserId
@@ -54,6 +63,10 @@ export default async function CalendarPage({
     getPatientsList(),
     getClinicHoursAdmin(),
     getDefaultMeetingUrlAdmin(),
+    getGoogleBusyIntervals(
+      busyFrom,
+      new Date(busyFrom.getTime() + GOOGLE_BUSY_PANEL_DAYS * 86_400_000),
+    ),
   ]);
 
   return (
@@ -76,6 +89,12 @@ export default async function CalendarPage({
         configured={isGoogleCalendarConfigured()}
         connection={connection}
         isDefaultCalendarAdmin={adminStatus.isDefaultCalendarAdmin}
+      />
+
+      <GoogleBusyPanel
+        connected={Boolean(connection && !connection.invalidatedAt)}
+        ok={googleBusy.ok}
+        busy={googleBusy.busy}
       />
 
       <ClinicHoursPanel initial={clinicHours ?? DEFAULT_CLINIC_HOURS} />

@@ -17,6 +17,7 @@ import {
   isPrismaRecurringBlockedWeekdayReady,
   prisma,
 } from "@/server/db/prisma";
+import { getGoogleBusyIntervals } from "@/server/services/google-busy.service";
 import { getAvailableSlots, type Slot } from "@/server/services/availability.service";
 import { getClinicHours } from "@/server/services/clinic-hours.service";
 
@@ -242,6 +243,7 @@ export async function getBookingAvailabilitySnapshot(params?: {
     internalEvents,
     recurringPartial,
     clinicHours,
+    google,
   ] = await Promise.all([
       getUnavailableBookingDates({ from, to }),
       prisma.appointment.findMany({
@@ -272,6 +274,8 @@ export async function getBookingAvailabilitySnapshot(params?: {
         : Promise.resolve([]),
       getRecurringPartialBusyIntervals(from, to),
       getClinicHours(),
+      // Solo intervalos: al paciente nunca le llega qué evento es.
+      getGoogleBusyIntervals(rangeStart, rangeEnd),
     ]);
 
   return {
@@ -293,6 +297,7 @@ export async function getBookingAvailabilitySnapshot(params?: {
         end: e.endTime.toISOString(),
       })),
       ...recurringPartial,
+      ...google.busy,
     ],
   };
 }

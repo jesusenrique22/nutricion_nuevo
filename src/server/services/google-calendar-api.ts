@@ -1,4 +1,5 @@
 import { google } from "googleapis";
+import type { GoogleBusyEvent } from "@/lib/google-busy";
 import { getGoogleCalendarConfig } from "@/lib/google-calendar/config";
 import {
   flushGoogleTokens,
@@ -131,4 +132,46 @@ export async function deleteGoogleCalendarEvent(
     if (status === 404 || status === 410) return;
     throw err;
   }
+}
+
+/**
+ * Lee los eventos del calendario en un rango pidiendo solo horario y estado
+ * (sin título, descripción ni invitados) para calcular disponibilidad.
+ */
+export async function listGoogleBusyEvents(
+  adminUserId: string,
+  timeMin: Date,
+  timeMax: Date,
+): Promise<GoogleBusyEvent[]> {
+  const connection = await getConnectionForUser(adminUserId);
+  if (!connection) return [];
+
+  const auth = await getAuthedOAuthClient(connection);
+  const calendar = google.calendar({
+    version: "v3",
+    auth: auth as Parameters<typeof google.calendar>[0]["auth"],
+  });
+
+  return runCalendarCall(adminUserId, auth, async () => {
+    const events: GoogleBusyEvent[] = [];
+    let pageToken: string | undefined;
+    // Tope de páginas: una agenda normal entra en una sola.
+    for (let page = 0; page < 10; page++) {
+      const res = await calendar.events.list({
+        calendarId: connection.calendarId,
+        timeMin: timeMin.toISOString(),
+        timeMax: timeMax.toISOString(),
+        singleEvents: true,
+        showDeleted: false,
+        maxResults: 2500,
+        pageToken,
+        fields:
+          "nextPageToken,items(id,status,transparency,eventType,start(dateTime,date),end(dateTime,date),attendees(self,responseStatus))",
+      });
+      events.push(...((res.data.items ?? []) as GoogleBusyEvent[]));
+      pageToken = res.data.nextPageToken ?? undefined;
+      if (!pageToken) break;
+    }
+    return events;
+  });
 }

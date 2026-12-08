@@ -7,6 +7,7 @@ import {
 import { clinicDateAtMinutes, clinicDateTimeToUtc } from "@/lib/clinic-timezone";
 import { weekdayFromDateKey } from "@/lib/scheduling-dates";
 import { getClinicHours } from "@/server/services/clinic-hours.service";
+import { getGoogleBusyIntervals } from "@/server/services/google-busy.service";
 import {
   isPrismaInternalEventReady,
   isPrismaRecurringBlockedWeekdayPartialReady,
@@ -102,6 +103,8 @@ export async function getAvailableSlots(
     : [];
 
   const clinicHours = await getClinicHours();
+  // Compromisos ajenos a la web que la nutricionista tiene en Google Calendar.
+  const google = await getGoogleBusyIntervals(dayStart, dayEnd);
 
   return computeSlotsForDay({
     dateStr,
@@ -121,6 +124,7 @@ export async function getAvailableSlots(
         end: e.endTime.toISOString(),
       })),
       ...recurringBusy,
+      ...google.busy,
     ],
   });
 }

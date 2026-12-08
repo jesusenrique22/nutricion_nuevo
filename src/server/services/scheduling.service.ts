@@ -314,5 +314,18 @@ export async function validateAppointmentSlot(params: {
     };
   }
 
+  // Último control, en vivo contra Google: un compromiso personal recién
+  // agendado también bloquea. Si Google no responde, no frena la reserva.
+  const { isBusyInGoogleCalendar } = await import(
+    "@/server/services/google-busy.service"
+  );
+  if (await isBusyInGoogleCalendar(startTime, rules.endTime)) {
+    return {
+      ok: false,
+      error: "BLOCKED_TIME",
+      message: "Ese horario ya no está disponible. Elegí otro, por favor.",
+    };
+  }
+
   return { ok: true, endTime: rules.endTime };
 }
