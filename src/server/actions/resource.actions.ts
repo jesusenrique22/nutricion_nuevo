@@ -68,6 +68,7 @@ export async function upsertResource(
     isPublished: data.isPublished ?? false,
     sortOrder: data.sortOrder ?? 0,
     allowDownload: data.allowDownload ?? false,
+    isExclusive: data.isExclusive ?? false,
   };
 
   if (data.id) {

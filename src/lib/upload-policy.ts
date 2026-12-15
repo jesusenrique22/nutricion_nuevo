@@ -11,10 +11,10 @@ const MB = 1024 * 1024;
  */
 export const UPLOAD_LIMITS = {
   image: 20 * MB,
-  pdf: 50 * MB,
+  pdf: 100 * MB,
   video: 30 * MB,
   proof: 15 * MB,
-  default: 50 * MB,
+  default: 100 * MB,
 } as const;
 
 export type UploadKind = "image" | "pdf" | "video" | "proof" | "any";

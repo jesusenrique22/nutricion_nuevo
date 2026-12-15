@@ -129,16 +129,16 @@ enum CouponDuration {
 // ──────────────────────────────────────────────
 
 model User {
-  id            String    @id @default(cuid())
-  email         String    @unique
-  passwordHash  String?
-  name          String
-  phone         String?
-  role          UserRole  @default(PATIENT)
-  emailVerified DateTime?
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String?
+  name              String
+  phone             String?
+  role              UserRole  @default(PATIENT)
+  emailVerified     DateTime?
   /// Última vez que la nutricionista le pidió una reseña (lo habilita a dejarla).
   reviewRequestedAt DateTime?
-  image         String?
+  image             String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -600,11 +600,35 @@ model Resource {
    * Habilita el botón de descarga del archivo para quien compró el recurso.
    */
   allowDownload Boolean @default(false)
+  /**
+   * Exclusivo: no se vende (fuera de la tienda y del carrito). Se accede con un
+   * código de acceso o por habilitación manual desde la ficha del paciente.
+   */
+  isExclusive   Boolean @default(false)
 
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  purchases   ResourcePurchase[]
+  cartItems   CartItem[]
+  accessCodes ResourceAccessCode[]
+}
+
+/// Código para desbloquear un recurso sin pagar. Tope de usos y vencimiento opcionales.
+model ResourceAccessCode {
+  id         String    @id @default(cuid())
+  /// Siempre en mayúsculas.
+  code       String    @unique
+  resourceId String
+  resource   Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  maxUses    Int?
+  usedCount  Int       @default(0)
+  expiresAt  DateTime?
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
   purchases ResourcePurchase[]
-  cartItems CartItem[]
+
+  @@index([resourceId])
 }
 
 // ──────────────────────────────────────────────
@@ -681,6 +705,9 @@ model ResourcePurchase {
   refundResolvedAt        DateTime?
   inboxTrashedAt          DateTime?
   inboxDismissedAt        DateTime?
+  /// Código con el que se desbloqueó (si fue por código).
+  accessCodeId            String?
+  accessCode              ResourceAccessCode?  @relation(fields: [accessCodeId], references: [id], onDelete: SetNull)
   createdAt               DateTime             @default(now())
 
   @@unique([userId, resourceId])

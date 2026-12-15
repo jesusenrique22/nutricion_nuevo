@@ -30,6 +30,8 @@ export interface ResourceDTO {
   sortOrder: number;
   /** La nutricionista habilitó bajar el archivo además de leerlo en la app. */
   allowDownload: boolean;
+  /** No se vende: se accede con código o habilitación manual. */
+  isExclusive: boolean;
   owned?: boolean;
   accessStatus?: "PENDING" | "GRANTED" | "REFUNDED" | null;
 }
@@ -51,6 +53,7 @@ function mapResource(
     isPublished: boolean;
     sortOrder: number;
     allowDownload?: boolean;
+    isExclusive?: boolean;
   },
   opts: {
     owned?: boolean;
@@ -79,6 +82,7 @@ function mapResource(
     isPublished: r.isPublished,
     sortOrder: r.sortOrder,
     allowDownload: r.allowDownload ?? false,
+    isExclusive: r.isExclusive ?? false,
     owned: opts.owned,
     accessStatus: opts.accessStatus ?? null,
   };
@@ -87,7 +91,7 @@ function mapResource(
 export async function getPublishedResourcePackages(): Promise<ResourceDTO[]> {
   try {
     const resources = await prisma.resource.findMany({
-      where: { isPublished: true, type: "PACKAGE" },
+      where: { isPublished: true, isExclusive: false, type: "PACKAGE" },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     });
     return resources.map((r) => mapResource(r));
@@ -99,8 +103,9 @@ export async function getPublishedResourcePackages(): Promise<ResourceDTO[]> {
 export async function getPublishedResources(): Promise<ResourceDTO[]> {
   const session = await auth();
   try {
+    // Los exclusivos no se muestran en la tienda.
     const resources = await prisma.resource.findMany({
-      where: { isPublished: true },
+      where: { isPublished: true, isExclusive: false },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     });
 
@@ -172,7 +177,7 @@ export async function getAvailableResourcesForPatient(): Promise<ResourceDTO[]> 
 
   const [catalog, purchases] = await Promise.all([
     prisma.resource.findMany({
-      where: { isPublished: true },
+      where: { isPublished: true, isExclusive: false },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     }),
     prisma.resourcePurchase.findMany({

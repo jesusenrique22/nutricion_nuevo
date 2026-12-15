@@ -25,6 +25,7 @@ import { ClientPdfDocumentViewer } from "@/components/pdf/client-pdf-document-vi
 import { DocumentIcon, ExternalLinkIcon } from "@/components/ui/link-icons";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { CurrencyFieldSelect } from "@/components/currency/currency-field-select";
+import { ResourceAccessCodesPanel } from "@/components/resources/resource-access-codes-panel";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -44,6 +45,7 @@ const emptyForm = {
   category: "",
   isPublished: false,
   allowDownload: false,
+  isExclusive: false,
   sortOrder: "0",
 };
 
@@ -64,6 +66,7 @@ export function AdminResourceManager({
   const [uploading, setUploading] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(0);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
+  const [codesFor, setCodesFor] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Word/Excel/PowerPoint no tienen visor en la app: si no se habilita la
@@ -82,7 +85,8 @@ export function AdminResourceManager({
     return {
       id,
       ...rest,
-      price: Number(nextForm.price),
+      // Un exclusivo no se vende: sin precio.
+      price: nextForm.isExclusive ? 0 : Number(nextForm.price),
       sortOrder: Number(nextForm.sortOrder),
     };
   }
@@ -110,6 +114,7 @@ export function AdminResourceManager({
       category: r.category ?? "",
       isPublished: r.isPublished,
       allowDownload: r.allowDownload,
+      isExclusive: r.isExclusive,
       sortOrder: String(r.sortOrder),
     });
     setMessage(null);
@@ -306,6 +311,8 @@ export function AdminResourceManager({
                 className={inputClass}
               />
             </label>
+            {!form.isExclusive && (
+              <>
             <label className="block text-sm">
               <span className="font-semibold">Precio</span>
               <DecimalInput
@@ -328,6 +335,8 @@ export function AdminResourceManager({
                 className={inputClass}
               />
             </label>
+              </>
+            )}
             <label className="block text-sm sm:col-span-2">
               <span className="font-semibold">URL video (YouTube, MP4…)</span>
               <input
@@ -534,7 +543,25 @@ export function AdminResourceManager({
                   setForm({ ...form, isPublished: e.target.checked })
                 }
               />
-              Publicado en tienda
+              {form.isExclusive ? "Publicado (activo)" : "Publicado en tienda"}
+            </label>
+
+            <label className="block text-sm sm:col-span-2">
+              <span className="flex items-center gap-2 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={form.isExclusive}
+                  onChange={(e) =>
+                    setForm({ ...form, isExclusive: e.target.checked })
+                  }
+                />
+                Recurso exclusivo
+              </span>
+              <span className="mt-1 block text-xs font-normal text-foreground/55">
+                {form.isExclusive
+                  ? "No aparece en la tienda ni en el carrito y no tiene precio. Se accede con un código de acceso o habilitándolo desde la ficha del paciente. Tiene que estar publicado para que funcione."
+                  : "Marcalo para material que no se vende: solo con código o habilitación manual."}
+              </span>
             </label>
 
             <label className="block text-sm sm:col-span-2">
@@ -632,13 +659,23 @@ export function AdminResourceManager({
               <div className="min-w-0">
               <div className="font-semibold">{r.title}</div>
               <div className="text-xs text-foreground/50">
-                {r.type} ·{" "}
-                <DisplayPrice
-                  amount={r.price}
-                  currency={r.currency === "USD" ? "USD" : "ARS"}
-                />
+                {r.type}
+                {!r.isExclusive && (
+                  <>
+                    {" · "}
+                    <DisplayPrice
+                      amount={r.price}
+                      currency={r.currency === "USD" ? "USD" : "ARS"}
+                    />
+                  </>
+                )}
                 {r.isPublished ? " · Publicado" : " · Borrador"}
               </div>
+              {r.isExclusive && (
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
+                  Exclusivo · fuera de la tienda
+                </p>
+              )}
               {needsFile && (
                 <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
                   Falta subir el PDF
@@ -653,6 +690,13 @@ export function AdminResourceManager({
                 className="text-sm font-semibold text-primary"
               >
                 Editar
+              </button>
+              <button
+                type="button"
+                onClick={() => setCodesFor(codesFor === r.id ? null : r.id)}
+                className="text-sm font-semibold text-primary"
+              >
+                {codesFor === r.id ? "Cerrar códigos" : "Códigos"}
               </button>
               <button
                 type="button"
@@ -679,6 +723,13 @@ export function AdminResourceManager({
                 Eliminar
               </button>
             </div>
+            {codesFor === r.id && (
+              <ResourceAccessCodesPanel
+                resourceId={r.id}
+                resourceTitle={r.title}
+                isPublished={r.isPublished}
+              />
+            )}
           </div>
           );
         })}

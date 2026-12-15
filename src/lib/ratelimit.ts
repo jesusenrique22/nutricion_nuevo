@@ -121,6 +121,25 @@ async function runLimit(
   return memoryLimit(prefix, key, limit, parseWindowSeconds(window));
 }
 
+const ACCESS_CODE_LIMIT = 8;
+const ACCESS_CODE_WINDOW = "600 s" as const;
+export const accessCodeLimiter = createLimiter(
+  "rl:access-code",
+  ACCESS_CODE_LIMIT,
+  ACCESS_CODE_WINDOW,
+);
+
+/** Canje de códigos de acceso — 8 intentos / 10 min por clave (IP o userId). */
+export async function limitAccessCodeByKey(key: string): Promise<LimitResult> {
+  return runLimit(
+    accessCodeLimiter,
+    "rl:access-code",
+    key,
+    ACCESS_CODE_LIMIT,
+    ACCESS_CODE_WINDOW,
+  );
+}
+
 /** Citas públicas / reservas — 15 req / 60 s por clave (IP o userId). */
 export async function limitByKey(key: string): Promise<LimitResult> {
   return runLimit(

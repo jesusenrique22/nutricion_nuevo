@@ -193,7 +193,7 @@ async function handleChunk(req: NextRequest) {
     return NextResponse.json({ error: "Índice inválido." }, { status: 400 });
   }
 
-  // Antes de leer el cuerpo: el tope de 50 MB se comprueba sobre el tamaño
+  // Antes de leer el cuerpo: el tope de tamaño (UPLOAD_LIMITS) se comprueba sobre el tamaño
   // declarado y sobre el archivo ya ensamblado, pero sin esto cada fragmento
   // podía traer lo que quisiera y meter mucho más en memoria entremedio.
   if (chunk.size > CHUNKED_UPLOAD_PART_BYTES) {

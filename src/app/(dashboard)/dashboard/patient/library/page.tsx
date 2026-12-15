@@ -4,6 +4,7 @@ import {
   ResourceCatalog,
 } from "@/components/resources/resource-catalog";
 import { BrandDashboardHeader } from "@/components/brand/brand-dashboard-shell";
+import { RedeemAccessCodeForm } from "@/components/resources/redeem-access-code-form";
 import {
   getAvailableResourcesForPatient,
   getMyLibraryResources,
@@ -27,6 +28,8 @@ export default async function PatientLibraryPage() {
         description="Contenido publicado por la Lic. Ma Antonieta Lanza. Solo lectura en la plataforma."
       />
 
+      <RedeemAccessCodeForm />
+
       {pending.length > 0 && (
         <section>
           <div className="flex items-center gap-2">
@@ -48,10 +51,10 @@ export default async function PatientLibraryPage() {
 
       <section>
         <h2 className="text-xs font-bold uppercase tracking-[0.22em] text-foreground/50">
-          Comprados
+          Mis recursos
         </h2>
         <p className="mt-1 text-sm text-foreground/55">
-          Recursos desbloqueados tras verificar tu pago.
+          Los que compraste, canjeaste con un código o te habilitó la Lic.
         </p>
         <div className="mt-4">
           <LibraryResourceList resources={owned} />

@@ -81,7 +81,12 @@ export function PatientResourceAccessPanel({
               <option value="">Elegir recurso…</option>
               {grantable.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.title} · {r.price === "0" ? "Gratis" : `$${r.price}`}
+                  {r.title} ·{" "}
+                  {r.isExclusive
+                    ? "Exclusivo"
+                    : Number(r.price) === 0
+                      ? "Gratis"
+                      : `$${r.price}`}
                 </option>
               ))}
             </select>

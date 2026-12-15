@@ -141,7 +141,7 @@ export async function storeChunkedUploadPart(input: {
 
   // Los fragmentos son rebanadas de tamaño fijo, así que se sabe dónde termina
   // cada uno. Que la suma no pase del tamaño declarado mantiene el tope de
-  // 50 MB también durante la subida, no solo al principio y al final.
+  // tamaño también durante la subida, no solo al principio y al final.
   const declaredEnd =
     input.chunkIndex * CHUNKED_UPLOAD_PART_BYTES + input.data.length;
   if (declaredEnd > session.totalSize) {

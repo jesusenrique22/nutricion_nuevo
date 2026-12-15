@@ -45,7 +45,30 @@ export const upsertResourceSchema = z.object({
   category: z.string().optional(),
   isPublished: z.boolean().optional(),
   allowDownload: z.boolean().optional(),
+  isExclusive: z.boolean().optional(),
   sortOrder: z.coerce.number().int().optional(),
+});
+
+/** Letras, números y guiones; se guarda en mayúsculas. */
+export const accessCodeValueSchema = z
+  .string()
+  .trim()
+  .min(4, "El código debe tener al menos 4 caracteres.")
+  .max(32, "El código puede tener hasta 32 caracteres.")
+  .regex(/^[A-Za-z0-9-]+$/, "Usá solo letras, números y guiones.")
+  .transform((v) => v.toUpperCase());
+
+export const createAccessCodeSchema = z.object({
+  resourceId: z.string().min(1),
+  /** Vacío = se genera uno al azar. */
+  code: z.union([accessCodeValueSchema, z.literal("")]).optional(),
+  maxUses: z.coerce.number().int().min(1).max(100000).nullable().optional(),
+  /** Fecha YYYY-MM-DD: vence al terminar ese día (hora Argentina). */
+  expiresOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
 });
 
 export const grantResourceSchema = z.object({

@@ -276,7 +276,7 @@ export async function addResourceToCart(
   if (!session) return { ok: false, message: "Debes iniciar sesión." };
 
   const resource = await prisma.resource.findFirst({
-    where: { id: resourceId, isPublished: true },
+    where: { id: resourceId, isPublished: true, isExclusive: false },
   });
   if (!resource) return { ok: false, message: "Recurso no disponible." };
 
@@ -386,7 +386,8 @@ export async function addAppointmentToCart(params: {
   const consultationType = await prisma.consultationType.findUnique({
     where: { id: params.consultationTypeId },
   });
-  if (!consultationType) {
+  // Los servicios ocultos en el inicio solo los agenda la admin.
+  if (!consultationType || !consultationType.isPublished) {
     return { ok: false, message: "Tipo de consulta no encontrado." };
   }
 
@@ -656,6 +657,25 @@ export async function submitCart(options?: {
         resourceId: string;
       } => item.type === "RESOURCE" && !!item.resource && !!item.resourceId,
     );
+
+    // Lo que no se puede comprar desde la web pudo quedar en el carrito de
+    // antes: un recurso que pasó a exclusivo o un servicio que se ocultó.
+    for (const item of resourceItems) {
+      if (item.resource.isExclusive || !item.resource.isPublished) {
+        return {
+          ok: false,
+          message: `«${item.resource.title}» ya no está disponible para comprar. Quitalo del carrito.`,
+        };
+      }
+    }
+    for (const item of appointmentItems) {
+      if (!item.consultationType.isPublished) {
+        return {
+          ok: false,
+          message: `«${item.consultationType.name}» ya no se puede reservar desde la web. Quitalo del carrito.`,
+        };
+      }
+    }
 
     const { findReusableCartAppointment, fulfillCartCheckout } = await import(
       "@/server/services/cart-checkout.service"
