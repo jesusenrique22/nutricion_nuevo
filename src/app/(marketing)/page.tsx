@@ -19,6 +19,16 @@ import {
   getLandingImages,
 } from "@/server/queries/landing.queries";
 import { getContactame } from "@/server/queries/contactame.queries";
+import { getLandingVideo } from "@/server/queries/landing-video.queries";
+import { getLandingPillars } from "@/server/queries/landing-pillars.queries";
+import {
+  DEFAULT_LANDING_PILLARS,
+  type LandingPillarsData,
+} from "@/lib/landing-pillars";
+import {
+  DEFAULT_LANDING_VIDEO,
+  type LandingVideoData,
+} from "@/lib/landing-video";
 import { getPublishedReviews } from "@/server/queries/reviews.queries";
 import {
   DEFAULT_CONTACTAME,
@@ -63,6 +73,8 @@ async function LandingRest() {
     getLandingBlocks(),
     getPublishedReviews(),
     getContactame(),
+    getLandingVideo(),
+    getLandingPillars(),
   ]);
 
   const images = settledOr<LandingImagesData>(
@@ -79,6 +91,11 @@ async function LandingRest() {
     results[4],
     DEFAULT_CONTACTAME,
   );
+  const video = settledOr<LandingVideoData>(results[5], DEFAULT_LANDING_VIDEO);
+  const pillarTexts = settledOr<LandingPillarsData>(
+    results[6],
+    DEFAULT_LANDING_PILLARS,
+  );
 
   const enabledBlocks = blocksData.blocks.filter((block) => block.enabled);
   const blocksAt = (placement: LandingBlockPlacement) =>
@@ -91,6 +108,8 @@ async function LandingRest() {
       <BrandPillarsShowcase
         services={images.services}
         plans={images.plans}
+        video={video}
+        texts={pillarTexts}
       />
 
       <LandingBlocksRegion blocks={blocksAt("after_services")} />

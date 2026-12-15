@@ -16,6 +16,8 @@ import {
 import { getNutricionistaPage } from "@/server/queries/nutricionista-cv.queries";
 import { getAuthBranding } from "@/server/queries/auth-branding.queries";
 import { getContactame } from "@/server/queries/contactame.queries";
+import { getLandingVideo } from "@/server/queries/landing-video.queries";
+import { getLandingPillars } from "@/server/queries/landing-pillars.queries";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +34,8 @@ export default async function PersonalizarPage() {
     packageTypes,
     authBranding,
     contactame,
+    landingVideo,
+    landingPillars,
   ] = await Promise.all([
     getSiteContents(),
     getAllResourcesAdmin(),
@@ -44,6 +48,8 @@ export default async function PersonalizarPage() {
     getConsultationTypesAdmin(),
     getAuthBranding(),
     getContactame(),
+    getLandingVideo(),
+    getLandingPillars(),
   ]);
 
   return (
@@ -64,6 +70,8 @@ export default async function PersonalizarPage() {
           packageTypes={packageTypes}
           authBranding={authBranding}
           contactame={contactame}
+          landingVideo={landingVideo}
+          landingPillars={landingPillars}
         />
       </ContentLobbyShell>
     </DashboardPage>

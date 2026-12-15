@@ -4,32 +4,21 @@ import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import { useState } from "react";
 import { Reveal, RevealScale, StaggerReveal, StaggerRevealItem } from "@/components/motion/reveal";
+import { LandingVideo } from "@/components/marketing/landing-video";
 import { DEFAULT_LANDING_IMAGES } from "@/lib/landing-images-defaults";
+import type { LandingVideoData } from "@/lib/landing-video";
+import {
+  DEFAULT_LANDING_PILLARS,
+  withPillarFallbacks,
+  type LandingPillarsData,
+} from "@/lib/landing-pillars";
 import { shouldUnoptimizeImage } from "@/lib/media-url";
 import type { LandingImagesData } from "@/types/landing-images";
 
-const PILLARS = [
-  {
-    key: "nutrition" as const,
-    label: "01",
-    title: "Nutrición consciente",
-    teaser: "Plan de alimentación personalizado, sin dietas extremas.",
-    imageAlt: "Consulta nutricional — qué incluye",
-  },
-  {
-    key: "training" as const,
-    label: "02",
-    title: "Entrenamiento a medida",
-    teaser: "Rutinas pensadas para tu cuerpo, objetivos y estilo de vida.",
-    imageAlt: "Plan de entrenamiento — qué incluye",
-  },
-  {
-    key: "anthropometry" as const,
-    label: "03",
-    title: "Mediciones precisas",
-    teaser: "Antropometría ISAK y composición corporal con estrategia.",
-    imageAlt: "Análisis antropométrico — qué incluye",
-  },
+const PILLAR_SLOTS = [
+  { key: "nutrition" as const, label: "01" },
+  { key: "training" as const, label: "02" },
+  { key: "anthropometry" as const, label: "03" },
 ] as const;
 
 const DETAIL_SIZE = { width: 2831, height: 1435 } as const;
@@ -54,12 +43,25 @@ const panelMotion = {
 
 export function BrandPillarsShowcase({
   services,
+  video,
+  texts,
 }: {
   services?: LandingImagesData["services"];
   plans?: LandingImagesData["plans"];
+  /** Video de presentación entre el título y las pestañas de los pilares. */
+  video?: LandingVideoData;
+  /** Textos editables desde Personalizar → Tres pilares. */
+  texts?: LandingPillarsData;
 }) {
+  const copy = withPillarFallbacks(texts ?? DEFAULT_LANDING_PILLARS);
+  const PILLARS = PILLAR_SLOTS.map((slot) => ({
+    ...slot,
+    title: copy.pillars[slot.key].title,
+    teaser: copy.pillars[slot.key].teaser,
+    imageAlt: `${copy.pillars[slot.key].title} — qué incluye`,
+  }));
   const serviceImages = services ?? DEFAULT_LANDING_IMAGES.services;
-  const [active, setActive] = useState<(typeof PILLARS)[number]["key"]>(
+  const [active, setActive] = useState<(typeof PILLAR_SLOTS)[number]["key"]>(
     "nutrition",
   );
 
@@ -83,17 +85,22 @@ export function BrandPillarsShowcase({
 
       <div className="relative mx-auto flex max-w-5xl flex-col justify-center">
         <Reveal>
-          <p className="text-center text-xs font-semibold uppercase tracking-[0.28em] text-foreground/60">
-            Nuestro enfoque
-          </p>
+          {copy.eyebrow && (
+            <p className="text-center text-xs font-semibold uppercase tracking-[0.28em] text-foreground/60">
+              {copy.eyebrow}
+            </p>
+          )}
           <h2 className="mt-2 text-center text-2xl font-bold sm:text-3xl">
-            Tres pilares, un solo camino
+            {copy.title}
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-foreground/65 sm:text-base">
-            Cada servicio integral tiene su propio acompañamiento. Elegí un
-            pilar y descubrí todo lo que incluye.
-          </p>
+          {copy.subtitle && (
+            <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-foreground/65 sm:text-base">
+              {copy.subtitle}
+            </p>
+          )}
         </Reveal>
+
+        {video && <LandingVideo data={video} />}
 
         <StaggerReveal
           role="tablist"
@@ -125,15 +132,17 @@ export function BrandPillarsShowcase({
                 <span className="mt-1 text-sm font-bold leading-tight">
                   {pillar.title}
                 </span>
-                <span
-                  className={`mt-1.5 text-xs leading-snug ${
-                    selected
-                      ? "text-primary-foreground/80"
-                      : "text-foreground/55"
-                  }`}
-                >
-                  {pillar.teaser}
-                </span>
+                {pillar.teaser && (
+                  <span
+                    className={`mt-1.5 text-xs leading-snug ${
+                      selected
+                        ? "text-primary-foreground/80"
+                        : "text-foreground/55"
+                    }`}
+                  >
+                    {pillar.teaser}
+                  </span>
+                )}
                 </button>
               </StaggerRevealItem>
             );

@@ -7,6 +7,17 @@
  */
 
 import Image from "next/image";
+import {
+  normalizeCtaHref,
+  parseYouTubeId,
+  type LandingVideoData,
+} from "@/lib/landing-video";
+import {
+  DEFAULT_LANDING_PILLARS,
+  PILLAR_KEYS,
+  withPillarFallbacks,
+  type LandingPillarsData,
+} from "@/lib/landing-pillars";
 import type { SiteContentDTO } from "@/server/actions/cms.actions";
 import { siteFieldLabel } from "@/lib/cms-labels";
 import type { LandingImagesData } from "@/types/landing-images";
@@ -796,10 +807,83 @@ function CheckoutPreview({ policy }: { policy: PaymentCheckoutPolicy }) {
   );
 }
 
+function VideoPreview({
+  data,
+  pillars,
+}: {
+  data?: LandingVideoData;
+  pillars?: LandingPillarsData;
+}) {
+  const copy = withPillarFallbacks(pillars ?? DEFAULT_LANDING_PILLARS);
+  const id = data?.enabled ? parseYouTubeId(data.youtubeUrl) : null;
+  const hasCta = Boolean(data && normalizeCtaHref(data.ctaHref));
+  return (
+    <div className="space-y-3 rounded-xl bg-muted/40 p-3 text-center">
+      {copy.eyebrow && (
+        <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-foreground/50">
+          {copy.eyebrow}
+        </p>
+      )}
+      <p className="text-xs font-bold">{copy.title}</p>
+      {copy.subtitle && (
+        <p className="text-[10px] text-foreground/55">{copy.subtitle}</p>
+      )}
+      {!data || !id ? (
+        <div className="rounded-lg border border-dashed border-foreground/15 bg-white/60 p-3 text-[10px] text-foreground/55">
+          {data && !data.enabled
+            ? "Video oculto."
+            : "Sin video: pegá un enlace de YouTube."}
+        </div>
+      ) : (
+      <>
+      <div className="relative overflow-hidden rounded-lg bg-black">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
+          alt=""
+          className="aspect-video w-full object-cover"
+        />
+        <span className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+          ▶
+        </span>
+      </div>
+      {hasCta ? (
+        <div>
+          <p className="text-xs font-bold">{data.ctaTitle}</p>
+          <p className="mt-1 text-[10px] text-foreground/60">{data.ctaText}</p>
+          <span className="mt-2 inline-block rounded-full bg-primary px-3 py-1 text-[10px] font-semibold text-primary-foreground">
+            {data.ctaLabel || "Agendar mi llamada"}
+          </span>
+        </div>
+      ) : (
+        <p className="text-[10px] text-foreground/50">
+          Sin enlace en el botón: la invitación no se muestra.
+        </p>
+      )}
+      </>
+      )}
+      <div className="grid gap-1.5 text-left">
+        {PILLAR_KEYS.map((key, i) => (
+          <div key={key} className="rounded-lg bg-white p-2 shadow-sm">
+            <p className="text-[9px] font-semibold text-primary/60">0{i + 1}</p>
+            <p className="text-[11px] font-bold">{copy.pillars[key].title}</p>
+            {copy.pillars[key].teaser && (
+              <p className="text-[10px] text-foreground/55">
+                {copy.pillars[key].teaser}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ─── Panel principal de previsualización ─────────────────────────────────
 
 type PreviewTab =
   | "imagenes"
+  | "video"
   | "otros"
   | "web"
   | "login"
@@ -826,6 +910,8 @@ export function PageSectionPreview({
   textBlocks,
   nutricionista,
   paymentPolicy,
+  video,
+  pillars,
 }: {
   tab: PreviewTab;
   otrosSection?: "secciones" | "productos" | "menu";
@@ -837,9 +923,12 @@ export function PageSectionPreview({
   textBlocks: SiteContentDTO[];
   nutricionista: NutricionistaPageData;
   paymentPolicy: PaymentCheckoutPolicy;
+  video?: LandingVideoData;
+  pillars?: LandingPillarsData;
 }) {
   const pageLabels: Record<PreviewTab, string> = {
     imagenes: "anttova.com",
+    video: "anttova.com · Tres pilares",
     otros: "anttova.com",
     web: "anttova.com",
     login: "anttova.com/login",
@@ -869,6 +958,8 @@ export function PageSectionPreview({
         if (otrosSection === "productos")
           return <ProductsPreview data={products} />;
         return <BlocksPreview data={blocks} />;
+      case "video":
+        return <VideoPreview data={video} pillars={pillars} />;
       case "web":
         return <TextsPreview blocks={textBlocks} />;
       case "login":

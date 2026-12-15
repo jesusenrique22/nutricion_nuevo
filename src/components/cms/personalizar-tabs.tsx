@@ -10,6 +10,16 @@ import { ProductsEditor } from "@/components/cms/products-editor";
 import { NutricionistaCvEditor } from "@/components/cms/nutricionista-cv-editor";
 import { AuthBrandingEditor } from "@/components/cms/auth-branding-editor";
 import { ContactameEditor } from "@/components/cms/contactame-editor";
+import { LandingVideoEditor } from "@/components/cms/landing-video-editor";
+import { LandingPillarsEditor } from "@/components/cms/landing-pillars-editor";
+import {
+  LANDING_PILLARS_SLUG,
+  type LandingPillarsData,
+} from "@/lib/landing-pillars";
+import {
+  LANDING_VIDEO_SLUG,
+  type LandingVideoData,
+} from "@/lib/landing-video";
 import { SiteContentEditor } from "@/components/cms/site-content-editor";
 import { PageSectionPreview } from "@/components/cms/page-section-preview";
 import type {
@@ -43,6 +53,12 @@ const tabs = [
     label: "Imágenes",
     description: "Portada, paquetes y servicios",
     affects: "Página de inicio",
+  },
+  {
+    id: "video",
+    label: "Tres pilares",
+    description: "Textos de los pilares, video y botón de llamada",
+    affects: "Página de inicio · Tres pilares",
   },
   {
     id: "web",
@@ -121,6 +137,8 @@ function PreviewPanel(props: {
   textBlocks: SiteContentDTO[];
   nutricionista: NutricionistaPageData;
   paymentPolicy: PaymentCheckoutPolicy;
+  video: LandingVideoData;
+  pillars: LandingPillarsData;
 }) {
   return <PageSectionPreview {...props} />;
 }
@@ -137,6 +155,8 @@ export function PersonalizarTabs({
   packageTypes,
   authBranding,
   contactame,
+  landingVideo,
+  landingPillars,
 }: {
   siteBlocks: SiteContentDTO[];
   resourceCount: number;
@@ -149,6 +169,8 @@ export function PersonalizarTabs({
   packageTypes: ConsultationAdminDTO[];
   authBranding: AuthBrandingData;
   contactame: ContactameData;
+  landingVideo: LandingVideoData;
+  landingPillars: LandingPillarsData;
 }) {
   const [tab, setTab] = useState<TabId>("imagenes");
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("edit");
@@ -167,6 +189,8 @@ export function PersonalizarTabs({
   const [liveTextBlocks, setLiveTextBlocks] = useState(siteBlocks);
   const [liveNutricionista, setLiveNutricionista] = useState(nutricionistaPage);
   const [livePaymentPolicy, setLivePaymentPolicy] = useState(paymentCheckoutPolicy);
+  const [liveVideo, setLiveVideo] = useState(landingVideo);
+  const [livePillars, setLivePillars] = useState(landingPillars);
   const [liveImageSection, setLiveImageSection] = useState<
     "hero" | "gallery" | "packages" | "plans" | "services" | "other"
   >("hero");
@@ -183,6 +207,8 @@ export function PersonalizarTabs({
       b.slug !== CURRENCY_POLICY_SLUG &&
       b.slug !== AUTH_BRANDING_SLUG &&
       b.slug !== CONTACTAME_SLUG &&
+      b.slug !== LANDING_VIDEO_SLUG &&
+      b.slug !== LANDING_PILLARS_SLUG &&
       b.slug !== CLINIC_HOURS_SLUG &&
       b.slug !== DEFAULT_MEETING_LINK_SLUG,
   );
@@ -200,6 +226,8 @@ export function PersonalizarTabs({
     textBlocks: liveTextBlocks,
     nutricionista: liveNutricionista,
     paymentPolicy: livePaymentPolicy,
+    video: liveVideo,
+    pillars: livePillars,
   };
 
   const editorContent = (
@@ -216,6 +244,19 @@ export function PersonalizarTabs({
       )}
 
       {tab === "login" && <AuthBrandingEditor initial={authBranding} />}
+
+      {tab === "video" && (
+        <div className="space-y-4">
+          <LandingPillarsEditor
+            initial={landingPillars}
+            onLiveChange={(data) => setLivePillars(data)}
+          />
+          <LandingVideoEditor
+            initial={landingVideo}
+            onLiveChange={(data) => setLiveVideo(data)}
+          />
+        </div>
+      )}
 
       {tab === "otros" && (
         <div className="space-y-4">
