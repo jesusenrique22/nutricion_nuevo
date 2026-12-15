@@ -118,14 +118,16 @@ export function FlyerHeroClient({ slides }: { slides: HeroSlide[] }) {
               e.preventDefault();
               target.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
-            className="group mt-8 inline-flex items-center gap-3 rounded-full bg-primary-foreground px-7 py-4 text-base font-bold text-primary shadow-xl ring-4 ring-primary-foreground/25 transition hover:scale-[1.03] hover:shadow-2xl sm:px-9 sm:py-5 sm:text-lg"
+            className="group mt-7 inline-flex max-w-full items-center gap-3 rounded-full min-[360px]:whitespace-nowrap bg-white/95 py-2 pl-5 pr-2 text-sm font-semibold text-primary shadow-lg shadow-primary/30 backdrop-blur-sm transition hover:bg-white hover:shadow-xl sm:mt-8 sm:pl-6 sm:text-base"
           >
             Quiero conocer el Método ANTTOVA
             <span
               aria-hidden
-              className="inline-block transition group-hover:translate-y-0.5"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition group-hover:translate-y-0.5 sm:h-9 sm:w-9"
             >
-              ↓
+              <svg viewBox="0 0 20 20" className="h-4 w-4 fill-none stroke-current" strokeWidth={2}>
+                <path d="M10 4v12m0 0-5-5m5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </span>
           </a>
         </div>
