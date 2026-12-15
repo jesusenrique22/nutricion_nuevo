@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DarkSectionSparks } from "@/components/brand/dark-section-sparks";
 import { shouldUnoptimizeImage } from "@/lib/media-url";
@@ -107,29 +108,37 @@ export function FlyerHeroClient({ slides }: { slides: HeroSlide[] }) {
             Acompañamiento profesional con la Lic. Ma Antonieta Lanza.
           </p>
 
-          <a
-            href="#video"
-            onClick={(e) => {
-              // Al video del Método; si no hay video cargado, a la sección.
-              const target =
-                document.getElementById("video") ??
-                document.getElementById("metodo");
-              if (!target) return;
-              e.preventDefault();
-              target.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-            className="group mt-7 inline-flex max-w-full items-center gap-3 rounded-full min-[360px]:whitespace-nowrap bg-white/95 py-2 pl-5 pr-2 text-sm font-semibold text-primary shadow-lg shadow-primary/30 backdrop-blur-sm transition hover:bg-white hover:shadow-xl sm:mt-8 sm:pl-6 sm:text-base"
-          >
-            Quiero conocer el Método ANTTOVA
-            <span
-              aria-hidden
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition group-hover:translate-y-0.5 sm:h-9 sm:w-9"
+          <div className="mt-7 flex flex-col items-start gap-3 sm:mt-8 sm:flex-row sm:items-center">
+            <a
+              href="#video"
+              onClick={(e) => {
+                // Al video del Método; si no hay video cargado, a la sección.
+                const target =
+                  document.getElementById("video") ??
+                  document.getElementById("metodo");
+                if (!target) return;
+                e.preventDefault();
+                target.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="group inline-flex max-w-full items-center gap-3 rounded-full min-[360px]:whitespace-nowrap bg-white/95 py-2 pl-5 pr-2 text-sm font-semibold text-primary shadow-lg shadow-primary/30 backdrop-blur-sm transition hover:bg-white hover:shadow-xl sm:pl-6 sm:text-base"
             >
-              <svg viewBox="0 0 20 20" className="h-4 w-4 fill-none stroke-current" strokeWidth={2}>
-                <path d="M10 4v12m0 0-5-5m5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-          </a>
+              Quiero conocer el Método ANTTOVA
+              <span
+                aria-hidden
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition group-hover:translate-y-0.5 sm:h-9 sm:w-9"
+              >
+                <svg viewBox="0 0 20 20" className="h-4 w-4 fill-none stroke-current" strokeWidth={2}>
+                  <path d="M10 4v12m0 0-5-5m5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </a>
+            <Link
+              href="/register"
+              className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-semibold text-primary-foreground backdrop-blur-sm transition hover:bg-white/20 sm:py-3"
+            >
+              Empezar ahora
+            </Link>
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-4">

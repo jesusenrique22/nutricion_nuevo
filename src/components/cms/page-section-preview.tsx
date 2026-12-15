@@ -382,10 +382,10 @@ function HeroPreview({ images }: { images: LandingImagesData }) {
             )}
             <div className="mt-3 flex gap-2">
               <div className="rounded-full bg-white px-3 py-1 text-[10px] font-semibold text-primary">
-                Empezar ahora
+                Quiero conocer el Método ANTTOVA
               </div>
               <div className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[10px] font-semibold text-white">
-                Quiero conocer el Método ANTTOVA
+                Empezar ahora
               </div>
             </div>
           </div>
