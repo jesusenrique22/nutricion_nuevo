@@ -11,8 +11,10 @@ Actualizado: 15 de diciembre de 2026.
 | 2 | Revisión de PDFs | ✅ Subido: tope 100 MB, permisos y visor revisados (falta probar un PDF grande en producción) |
 | 3 | Video de presentación en el inicio | ✅ Subido (15/12): YouTube dentro de «Tres pilares» |
 | 3 | Textos de los tres pilares editables | ✅ Subido (15/12) |
-| 3 | Botón «Agendar mi llamada» | ⏳ Hecho, pero **no se ve** hasta cargar el enlace (Calendly o propio) |
-| 3 | Llamada de 20 min con cuestionario | ❌ Falta decisión de Anto: Calendly o reserva propia |
+| 3 | Portada: «Quiero conocer el Método ANTTOVA» (resaltado, baja al video) + «Empezar ahora» (secundario, crear cuenta) | ✅ Subido (15/12) |
+| 3 | Pilares en una fila en celular (video, pilares y «¿Qué incluye?» juntos) | ✅ Subido (15/12) |
+| 3 | Botón «Agendar mi llamada» bajo el video | ⏳ Se ve, pero **no hace nada** hasta cargar el enlace de Calendly |
+| 3 | Llamada de 20 min con cuestionario | ⏳ Esperando el enlace de Calendly (con el cuestionario de Ari cargado en Calendly) |
 | 4 | Recordatorios de consulta | ✅ Subido (falta configurar GitHub) |
 | 5 | Solicitud de reseñas | ✅ Subido |
 | 6 | Google Calendar bloquea horarios | ✅ Subido (falta probar con la cuenta de Anto) |
@@ -28,15 +30,18 @@ Decidido: el video se queda en YouTube por ahora (para que no se vea la marca ha
 
 ## Prueba en producción (15/12, www.anttova.com)
 
-16 de 17 chequeos OK: inicio, recursos, login, registro, nutricionista, sección «Tres pilares» con el video y la portada HD, permisos de seguridad para YouTube, sesión y páginas del panel protegidas. `/productos` da 404 a propósito (la tienda de productos está oculta en el menú). El botón «Agendar mi llamada» no se muestra porque todavía no tiene enlace. No se probó reproducir el video ni nada con sesión iniciada.
+16 de 17 chequeos OK: inicio, recursos, login, registro, nutricionista, sección «Tres pilares» con el video y la portada HD, permisos de seguridad para YouTube, sesión y páginas del panel protegidas. `/productos` da 404 a propósito (la tienda de productos está oculta en el menú). No se probó reproducir el video ni nada con sesión iniciada.
+
+Después se subieron y se revisaron con capturas en iPhone y computadora: la portada con los dos botones, los pilares en fila en celular y el botón «Agendar mi llamada» (visible, sin enlace).
 
 ---
 
 ## A. Falta construir
 
-### A1. Llamada de 20 minutos — depende de Anto
+### A1. Llamada de 20 minutos — esperando Calendly
 
-- **Si elige Calendly:** no se programa nada. Crear la cuenta, el evento de 20 min con el cuestionario de Ari y pegar el enlace en Personalizar → Tres pilares → «A dónde lleva el botón».
+- **Con Calendly (lo elegido por ahora):** no se programa nada. Crear la cuenta con el Google de Anto, conectar su Google Calendar, crear el evento de 20 min con el cuestionario de Ari y pegar el enlace del evento en Personalizar → Tres pilares → «A dónde lleva el botón» → Guardar (no hace falta deploy).
+- **Provisorio, si se quiere ya:** el enlace de WhatsApp `https://wa.me/5491173338078?text=Hola%20Anto%2C%20quiero%20agendar%20una%20llamada%20para%20conocer%20el%20M%C3%A9todo%20ANTTOVA`.
 - **Si elige la reserva propia:** página pública `/llamada` sin crear cuenta, turnos de 20 min con la misma agenda, cuestionario de Ari editable desde el panel, correo de confirmación con cancelar/reagendar, aviso a Anto con las respuestas en la ficha, una llamada activa por correo, datos de salud fuera de correos y Google Calendar.
 
 Valores por defecto si Anto no responde (reserva propia):
@@ -53,7 +58,8 @@ Valores por defecto si Anto no responde (reserva propia):
 
 Lo que el PDF propone y todavía no está:
 
-- [ ] Presentación arriba: foto, frase principal, bajada y botón «Quiero conocer el Método ANTTOVA» que baja al video.
+- [x] Botón «Quiero conocer el Método ANTTOVA» en la portada que baja al video.
+- [ ] Presentación arriba: foto de Anto, frase principal y bajada (hoy la portada es el carrusel de fotos).
 - [ ] «¿Cómo funciona el Método ANTTOVA?»: 4 pasos (evaluación, estrategia, seguimiento, ajustes), duración 12 semanas, 100 % online y mini bio «Detrás de ANTTOVA».
 - [ ] «Para quién es y qué vas a lograr».
 - [ ] Preguntas frecuentes (8 preguntas; faltan las respuestas).
@@ -66,12 +72,12 @@ Los testimonios ya existen (reseñas reales publicadas). Los «Tres pilares» se
 
 ## B. Falta de tu lado (Jesús)
 
-- [ ] **Reiniciar `pnpm dev` en local** (la caché quedó rota). Ojo: el `.env` apunta a Neon (producción).
+- [ ] Ojo: el `.env` local apunta a Neon (producción); lo que se guarde en local se guarda en la web real.
 - [ ] **Probar con sesión iniciada** lo nuevo (no se pudo probar logueado):
   - Personalizar → Tres pilares: editar textos y guardar.
   - Recursos: marcar uno como exclusivo, crear un código y canjearlo con una cuenta de paciente.
   - Ficha de un paciente: agendar un servicio oculto.
-- [ ] **Revisar en Admin → Recursos si hay recursos publicados.** La página pública /resources dice «No hay recursos disponibles por ahora»: o no hay ninguno publicado, o algo falla. (La migración debería estar aplicada: el deploy salió y el build se corta si la migración falla.)
+- [ ] **Recursos en borrador:** las guías («Guía de porciones proteicas», «Guía de porciones de fibra») están en Borrador; por eso /resources sale vacía y sus códigos no funcionan. Publicarlas cuando estén listas.
 - [ ] **Probar en anttova.com:**
   - Que el video se reproduzca sin el cartel «Accede para confirmar que no eres un bot» (celular y computadora, sin VPN).
   - Que abra un PDF de más de 5 MB en el visor (el servidor lo envía entero; Vercel limita el tamaño de las respuestas).
@@ -92,14 +98,15 @@ Los testimonios ya existen (reseñas reales publicadas). Los «Tres pilares» se
 ## D. Falta que haga o responda Anto
 
 - [ ] Crear el paquete «Método ANTTOVA» en Precios y pagos **sin** marcar «Mostrar en el inicio». Después de la llamada lo agenda desde la ficha del paciente (la persona tiene que tener cuenta).
-- [ ] Crear sus recursos exclusivos y sus códigos en Recursos.
+- [ ] Crear sus recursos exclusivos y sus códigos en Recursos. Recordarle: el recurso tiene que estar **publicado**; «Tope de usos» = cuántas personas pueden canjearlo (vacío = sin límite); si «Vence el» queda en la fecha de hoy, vence esa noche; para que no aparezca en la tienda, marcar «Recurso exclusivo».
+- [ ] Si cambia los títulos de los pilares por info del método: en celular conviene títulos cortos (2–3 palabras); las descripciones solo se ven en computadora.
 
 Mensaje sugerido:
 
-> Hola Anto, ya está subido: el video en el inicio, los textos de los tres pilares editables desde el panel, los servicios que solo agendás vos (seguimiento, entrenamiento, Método) y los recursos exclusivos con códigos de acceso. Para terminar necesito:
+> Hola Anto, ya está subido: el video en el inicio, la portada con «Quiero conocer el Método ANTTOVA» resaltado y «Empezar ahora» al lado, los pilares en fila en el celular, los textos de los pilares editables desde el panel, los servicios que solo agendás vos (seguimiento, entrenamiento, Método) y los recursos exclusivos con códigos de acceso. Para terminar necesito:
 >
-> 1. **Botón «Agendar mi llamada»:** ¿usamos Calendly (sale rápido, puede tener costo mensual y las respuestas quedan en Calendly) o lo armamos dentro de la web (unos días de trabajo, sin costo, todo en tu panel)?
-> 2. **Cuestionario de Ari:** pasame las preguntas exactas.
+> 1. **Botón «Agendar mi llamada»:** ya se ve debajo del video, pero falta el enlace de tu evento de Calendly de 20 minutos (con el cuestionario de Ari cargado ahí). Cuando lo tengas, pasámelo.
+> 2. **Cuestionario de Ari:** si querés que lo cargue yo en Calendly, pasame las preguntas exactas.
 > 3. **Estructura de la consultora:** ¿querés sumar las secciones nuevas (cómo funciona, para quién es, preguntas frecuentes)? Si es así, pasame los textos y las respuestas de las preguntas.
 > 4. **Nombre repetido:** saqué el «anttova» que aparecía debajo del logo en la pantalla de bienvenida. ¿Era eso?
 > 5. **Google Calendar:** hoy se toma tu calendario principal. ¿Tenés otros que también deban bloquear horarios?
