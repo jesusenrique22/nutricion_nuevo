@@ -847,7 +847,7 @@ function VideoPreview({
           ▶
         </span>
       </div>
-      {hasCta ? (
+      {data ? (
         <div>
           <p className="text-xs font-bold">{data.ctaTitle}</p>
           <p className="mt-1 text-[10px] text-foreground/60">{data.ctaText}</p>
@@ -855,9 +855,10 @@ function VideoPreview({
             {data.ctaLabel || "Agendar mi llamada"}
           </span>
         </div>
-      ) : (
+      ) : null}
+      {data && !hasCta && (
         <p className="text-[10px] text-foreground/50">
-          Sin enlace en el botón: la invitación no se muestra.
+          El botón todavía no tiene enlace: se ve, pero no lleva a ningún lado.
         </p>
       )}
       </>

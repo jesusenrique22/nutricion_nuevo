@@ -179,7 +179,7 @@ export function LandingVideoEditor({
           ) : (
             <p className="mt-1 text-xs text-foreground/50">
               Por ejemplo, tu enlace de Calendly o de WhatsApp. Sin enlace, el
-              título, el texto y el botón no se muestran.
+              botón se ve pero todavía no lleva a ningún lado.
             </p>
           )}
         </div>

@@ -23,7 +23,7 @@ export const DEFAULT_LANDING_VIDEO: LandingVideoData = {
   youtubeUrl: "https://youtu.be/tl0b4oMbhyA",
   ctaTitle: "¿Querés saber si el Método ANTTOVA es para vos?",
   ctaText:
-    "Agendá una llamada para conversar sobre tus objetivos y conocer cómo sería el acompañamiento.",
+    "Agendá una llamada de 20 minutos para conversar sobre tus objetivos y conocer cómo sería el acompañamiento.",
   ctaLabel: "Agendar mi llamada",
   ctaHref: "",
 };

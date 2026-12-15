@@ -89,34 +89,37 @@ export function LandingVideo({ data }: { data: LandingVideoData }) {
         </div>
       </Reveal>
 
-      {href && (
-        <Reveal>
-          <div className="mx-auto mt-8 max-w-2xl text-center">
-            {title && (
-              <h3 className="text-xl font-bold sm:text-2xl">{title}</h3>
-            )}
-            {text && (
-              <p className="mt-2 text-sm text-foreground/65 sm:text-base">
-                {text}
-              </p>
-            )}
-            {isExternalHref(href) ? (
-              <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClass}
-              >
-                {label}
-              </a>
-            ) : (
-              <Link href={href} className={buttonClass}>
-                {label}
-              </Link>
-            )}
-          </div>
-        </Reveal>
-      )}
+      {/* Se muestra siempre; sin enlace cargado el botón todavía no lleva a ningún lado. */}
+      <Reveal>
+        <div className="mx-auto mt-8 max-w-2xl text-center">
+          {title && (
+            <h3 className="text-xl font-bold sm:text-2xl">{title}</h3>
+          )}
+          {text && (
+            <p className="mt-2 text-sm text-foreground/65 sm:text-base">
+              {text}
+            </p>
+          )}
+          {!href ? (
+            <button type="button" className={buttonClass}>
+              {label}
+            </button>
+          ) : isExternalHref(href) ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass}
+            >
+              {label}
+            </a>
+          ) : (
+            <Link href={href} className={buttonClass}>
+              {label}
+            </Link>
+          )}
+        </div>
+      </Reveal>
     </div>
   );
 }
