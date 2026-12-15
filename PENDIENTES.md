@@ -21,6 +21,8 @@ Actualizado: 15 de diciembre de 2026.
 | 7 | Agenda independiente del pago | ✅ Subido |
 | 8 | Nombre ANTTOVA duplicado | ✅ Subido (falta que Anto confirme) |
 | 9 | Servicios ocultos que solo agenda Anto (seguimiento, entrenamiento, Método) | ✅ Subido (15/12) |
+| 10 | Panel: no deja cambiar las imágenes de los pilares + pantalla «Ocurrió un error» al guardar | ✅ Arreglado (15/12), ver abajo |
+| 10 | Panel: pestaña «Textos» que no cambiaba nada | ✅ Quitada (eran bloques viejos que el sitio ya no usa) |
 
 No se hace: grabación de llamadas (lo resuelven con otra herramienta).
 Decidido: el Método ANTTOVA de 12 semanas **solo se contrata después de la llamada**; no aparece en el inicio.

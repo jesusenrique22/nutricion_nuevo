@@ -7,6 +7,7 @@ import type {
   PaymentCheckoutPolicy,
   PaymentMethodId,
 } from "@/types/payment-checkout-policy";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-foreground/15 px-4 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
@@ -67,7 +68,7 @@ export function PaymentCheckoutPolicyEditor({
         e.preventDefault();
         setMessage(null);
         startTransition(async () => {
-          const res = await updatePaymentCheckoutPolicy(policy);
+          const res = await safeAction(() => updatePaymentCheckoutPolicy(policy));
           setMessage(
             res.ok ? "Configuración de checkout actualizada." : res.message,
           );

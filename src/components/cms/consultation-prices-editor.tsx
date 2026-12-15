@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { IntegerInput } from "@/components/ui/integer-input";
 import { ImageUploadField } from "@/components/cms/image-upload-field";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-foreground/15 px-4 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
@@ -269,7 +270,7 @@ export function ConsultationPricesEditor({
               setMessage(null);
               const fd = new FormData(e.currentTarget);
               startTransition(async () => {
-                const res = await updateConsultationType({
+                const res = await safeAction(() => updateConsultationType({
                   id: active.id,
                   name: fd.get("name"),
                   description: fd.get("description") || undefined,
@@ -281,7 +282,7 @@ export function ConsultationPricesEditor({
                   allowsOnline: fd.get("allowsOnline") === "on",
                   allowsPresencial: fd.get("allowsPresencial") === "on",
                   morningOnly: fd.get("morningOnly") === "on",
-                });
+                }));
                 setMessage(
                   res.ok
                     ? `«${String(fd.get("name") || active.name)}» actualizado.`

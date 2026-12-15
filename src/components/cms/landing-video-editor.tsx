@@ -10,6 +10,7 @@ import {
   type LandingVideoData,
 } from "@/lib/landing-video";
 import { updateSiteContent } from "@/server/actions/cms.actions";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -56,11 +57,11 @@ export function LandingVideoEditor({
     const href = normalizeCtaHref(data.ctaHref) ?? "";
     const toSave = { ...data, ctaHref: href };
     startTransition(async () => {
-      const res = await updateSiteContent({
+      const res = await safeAction(() => updateSiteContent({
         slug: LANDING_VIDEO_SLUG,
         title: "Video del inicio",
         data: landingVideoToRecord(toSave),
-      });
+      }));
       setMessage(res.ok ? "Video actualizado." : res.message);
       if (res.ok) {
         setData(toSave);

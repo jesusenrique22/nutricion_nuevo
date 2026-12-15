@@ -7,6 +7,7 @@ import { authBrandingToRecord } from "@/lib/auth-branding-parse";
 import { LOGIN_BRANDING_MEDIA_FOLDER } from "@/lib/media-access-policy";
 import { updateSiteContent } from "@/server/actions/cms.actions";
 import { AUTH_BRANDING_SLUG, type AuthBrandingData } from "@/types/auth-branding";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -35,11 +36,11 @@ export function AuthBrandingEditor({
   function save() {
     setMessage(null);
     startTransition(async () => {
-      const res = await updateSiteContent({
+      const res = await safeAction(() => updateSiteContent({
         slug: AUTH_BRANDING_SLUG,
         title: "Branding del login",
         data: authBrandingToRecord(data),
-      });
+      }));
       setMessage(res.ok ? "Login actualizado." : res.message);
       if (res.ok) router.refresh();
     });

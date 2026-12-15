@@ -13,6 +13,7 @@ import {
 } from "@/server/actions/cms.actions";
 import type { LandingImagesData } from "@/types/landing-images";
 import { LANDING_IMAGES_SLUG, MAX_HERO_SLIDES } from "@/types/landing-images";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -93,17 +94,36 @@ export function LandingImagesEditor({
     onLiveChange?.(data, s);
   }
 
+  async function persist(next: LandingImagesData) {
+    return safeAction(() =>
+      updateSiteContent({
+        slug: LANDING_IMAGES_SLUG,
+        title: "Imágenes del sitio",
+        data: landingImagesToRecord(next),
+      }),
+    );
+  }
+
   function save() {
     setMessage(null);
     startTransition(async () => {
-      const res = await updateSiteContent({
-        slug: LANDING_IMAGES_SLUG,
-        title: "Imágenes del sitio",
-        data: landingImagesToRecord(data),
-      });
+      const res = await persist(data);
       setMessage(res.ok ? "Imágenes guardadas." : res.message);
       if (res.ok) router.refresh();
     });
+  }
+
+  /** Al terminar de subir una imagen la publicamos sin esperar al botón. */
+  async function saveUploaded(next: LandingImagesData) {
+    setData(next);
+    onLiveChange?.(next, section);
+    const res = await persist(next);
+    if (!res.ok) {
+      setDirty(true);
+      throw new Error(res.message);
+    }
+    setMessage("Imágenes guardadas.");
+    router.refresh();
   }
 
   const activeSection = sections.find((s) => s.id === section)!;
@@ -176,8 +196,9 @@ export function LandingImagesEditor({
                 </div>
                 {activeSlide === i && (
                   <div className="space-y-3 pt-1">
-                    <ImageUploadField label="Imagen de fondo" value={slide.src}
-                      onChange={(src) => { const next = [...data.heroSlides]; next[i] = { ...slide, src }; update({ ...data, heroSlides: next }); }} />
+                    <ImageUploadField label="Imagen de fondo" value={slide.src} cropAspectRatio={16 / 9}
+                      onChange={(src) => { const next = [...data.heroSlides]; next[i] = { ...slide, src }; update({ ...data, heroSlides: next }); }}
+                      onUploaded={(src) => { const next = [...data.heroSlides]; next[i] = { ...slide, src }; return saveUploaded({ ...data, heroSlides: next }); }} />
                     <label className="block text-sm">
                       <span className="font-semibold">Título principal</span>
                       <input value={slide.line1} placeholder="Ej: Tu bienestar, nuestra misión"
@@ -223,8 +244,9 @@ export function LandingImagesEditor({
                   <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-muted text-[10px] text-foreground/40 text-center p-1">Sin imagen</div>
                 )}
                 <div className="flex-1">
-                  <ImageUploadField label={`Paquete ${label}`} value={data.plans[key]}
-                    onChange={(src) => update({ ...data, plans: { ...data.plans, [key]: src } })} />
+                  <ImageUploadField label={`Paquete ${label}`} value={data.plans[key]} cropAspectRatio={1200 / 692}
+                    onChange={(src) => update({ ...data, plans: { ...data.plans, [key]: src } })}
+                    onUploaded={(src) => saveUploaded({ ...data, plans: { ...data.plans, [key]: src } })} />
                 </div>
               </div>
             ))}
@@ -243,8 +265,10 @@ export function LandingImagesEditor({
                   <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-muted text-[10px] text-foreground/40 text-center p-1">Sin imagen</div>
                 )}
                 <div className="flex-1">
-                  <ImageUploadField label={label} value={data.services[key]}
-                    onChange={(src) => update({ ...data, services: { ...data.services, [key]: src } })} />
+                  <ImageUploadField label={label} value={data.services[key]} cropAspectRatio={1600 / 811}
+                    hint="Imagen apaisada (aprox. 1600 × 810 px). Se guarda sola al subirla."
+                    onChange={(src) => update({ ...data, services: { ...data.services, [key]: src } })}
+                    onUploaded={(src) => saveUploaded({ ...data, services: { ...data.services, [key]: src } })} />
                 </div>
               </div>
             ))}
@@ -266,8 +290,9 @@ export function LandingImagesEditor({
                   <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-muted text-[10px] text-foreground/40 text-center p-1">Sin imagen</div>
                 )}
                 <div className="flex-1">
-                  <ImageUploadField label={label} hint={hint} value={data[key]}
-                    onChange={(src) => update({ ...data, [key]: src })} />
+                  <ImageUploadField label={label} hint={hint} value={data[key]} cropShape={null}
+                    onChange={(src) => update({ ...data, [key]: src })}
+                    onUploaded={(src) => saveUploaded({ ...data, [key]: src })} />
                 </div>
               </div>
             ))}

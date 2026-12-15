@@ -73,18 +73,22 @@ function parseGallery(value: unknown): GalleryItem[] | null {
   return items.length > 0 ? items : null;
 }
 
+/** Cada imagen vacía cae en su default, sin descartar las demás. */
 function parseImageMap(
   value: unknown,
-  keys: readonly ("nutrition" | "training" | "anthropometry")[],
+  fallback: LandingImagesData["plans"],
 ): LandingImagesData["plans"] | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
-  const result: Partial<LandingImagesData["plans"]> = {};
-  for (const key of keys) {
-    if (!isNonEmptyString(row[key])) return null;
-    result[key] = optimizeBrandSrc(row[key]);
-  }
-  return result as LandingImagesData["plans"];
+  const pick = (key: keyof LandingImagesData["plans"]) => {
+    const v = row[key];
+    return isNonEmptyString(v) ? optimizeBrandSrc(v.trim()) : fallback[key];
+  };
+  return {
+    nutrition: pick("nutrition"),
+    training: pick("training"),
+    anthropometry: pick("anthropometry"),
+  };
 }
 
 export function mergeLandingImages(
@@ -94,16 +98,11 @@ export function mergeLandingImages(
 
   const heroSlides = parseHeroSlides(stored.heroSlides);
   const gallery = parseGallery(stored.gallery);
-  const plans = parseImageMap(stored.plans, [
-    "nutrition",
-    "training",
-    "anthropometry",
-  ]);
-  const services = parseImageMap(stored.services, [
-    "nutrition",
-    "training",
-    "anthropometry",
-  ]);
+  const plans = parseImageMap(stored.plans, DEFAULT_LANDING_IMAGES.plans);
+  const services = parseImageMap(
+    stored.services,
+    DEFAULT_LANDING_IMAGES.services,
+  );
 
   return {
     heroSlides: limitHeroSlides(

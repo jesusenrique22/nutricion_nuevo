@@ -9,6 +9,7 @@ import {
   FORM_FIELD_TYPES_WITH_OPTIONS,
   FORM_FIELD_TYPE_LABELS,
 } from "@/types/form-template";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -380,11 +381,11 @@ export function FormTemplateEditor({
           onClick={() => {
             setMessage(null);
             startTransition(async () => {
-              const res = await updateFormTemplate({
+              const res = await safeAction(() => updateFormTemplate({
                 code: template.code,
                 name: template.name,
                 fields,
-              });
+              }));
               setMessage(res.ok ? "Formulario guardado." : res.message);
               if (res.ok) router.refresh();
             });

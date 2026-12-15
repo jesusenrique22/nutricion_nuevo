@@ -11,6 +11,7 @@ import {
 import { shouldUnoptimizeImage } from "@/lib/media-url";
 import { updateConsultationType } from "@/server/actions/cms.actions";
 import type { ConsultationAdminDTO } from "@/server/actions/cms.actions";
+import { safeAction } from "@/lib/safe-action";
 
 export function PackageImagesEditor({
   types,
@@ -33,7 +34,7 @@ export function PackageImagesEditor({
   }, [types]);
 
   async function persistImage(type: ConsultationAdminDTO, imageUrl: string) {
-    const res = await updateConsultationType({
+    const res = await safeAction(() => updateConsultationType({
       id: type.id,
       name: type.name,
       description: type.description ?? undefined,
@@ -45,7 +46,7 @@ export function PackageImagesEditor({
       allowsOnline: type.allowsOnline,
       allowsPresencial: type.allowsPresencial,
       morningOnly: type.morningOnly,
-    });
+    }));
     if (!res.ok) {
       throw new Error(res.message ?? "No se pudo guardar la imagen.");
     }

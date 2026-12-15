@@ -7,6 +7,7 @@ import { ImageMedia } from "@/components/media/image-media";
 import { PdfMedia } from "@/components/media/pdf-media";
 import { updateNutricionistaPage } from "@/server/actions/cms.actions";
 import type { NutricionistaPageData } from "@/types/nutricionista-cv";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -127,7 +128,7 @@ export function NutricionistaCvEditor({
       },
     };
     startTransition(async () => {
-      const res = await updateNutricionistaPage(payload);
+      const res = await safeAction(() => updateNutricionistaPage(payload));
       setMessage(res.ok ? "Contenido guardado correctamente." : res.message);
       if (res.ok) router.refresh();
     });

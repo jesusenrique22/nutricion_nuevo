@@ -14,6 +14,7 @@ import {
   type ContactameLink,
   type ContactameLinkKind,
 } from "@/types/contactame";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -208,11 +209,11 @@ export function ContactameEditor({
       }
     }
     startTransition(async () => {
-      const res = await updateSiteContent({
+      const res = await safeAction(() => updateSiteContent({
         slug: CONTACTAME_SLUG,
         title: "Contáctame",
         data: contactameToRecord(data),
-      });
+      }));
       setMessage(res.ok ? "Contáctame actualizado." : res.message);
       if (res.ok) router.refresh();
     });

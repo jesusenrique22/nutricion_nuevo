@@ -11,6 +11,7 @@ import { useCurrency } from "@/contexts/currency-context";
 import type { CurrencyPolicy } from "@/types/currency-policy";
 import type { ExchangeRateSnapshot } from "@/lib/currency/types";
 import { DecimalInput } from "@/components/ui/decimal-input";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-foreground/15 px-4 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
@@ -71,7 +72,7 @@ export function CurrencyPolicyEditor({
           e.preventDefault();
           setMessage(null);
           startTransition(async () => {
-            const res = await updateCurrencyPolicy({ markupPercent });
+            const res = await safeAction(() => updateCurrencyPolicy({ markupPercent }));
             if (!res.ok) {
               setMessage(res.message);
               return;

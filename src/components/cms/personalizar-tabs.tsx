@@ -47,6 +47,17 @@ import { CLINIC_HOURS_SLUG } from "@/lib/clinic-hours";
 import { DEFAULT_MEETING_LINK_SLUG } from "@/lib/meeting-link";
 import type { ContactameData } from "@/types/contactame";
 
+/**
+ * Bloques de texto viejos (de la landing anterior) que el sitio ya no
+ * muestra: editarlos no cambiaba nada y confundía. Los textos de la portada
+ * salen de Imágenes → Portada, y los de los pilares de «Tres pilares».
+ */
+const LEGACY_TEXT_SLUGS = new Set([
+  "landing_hero",
+  "landing_about",
+  "landing_packages",
+]);
+
 const tabs = [
   {
     id: "imagenes",
@@ -210,8 +221,11 @@ export function PersonalizarTabs({
       b.slug !== LANDING_VIDEO_SLUG &&
       b.slug !== LANDING_PILLARS_SLUG &&
       b.slug !== CLINIC_HOURS_SLUG &&
-      b.slug !== DEFAULT_MEETING_LINK_SLUG,
+      b.slug !== DEFAULT_MEETING_LINK_SLUG &&
+      !LEGACY_TEXT_SLUGS.has(b.slug),
   );
+  const visibleTabs =
+    textBlocks.length > 0 ? tabs : tabs.filter((t) => t.id !== "web");
 
   const activeTab = tabs.find((t) => t.id === tab)!;
 
@@ -379,7 +393,7 @@ export function PersonalizarTabs({
             onChange={(e) => setTab(e.target.value as TabId)}
             className="w-full rounded-xl border border-foreground/15 bg-white px-3 py-2.5 text-sm font-semibold text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           >
-            {tabs.map((t) => (
+            {visibleTabs.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
               </option>
@@ -396,7 +410,7 @@ export function PersonalizarTabs({
               className="flex min-w-max gap-0.5 px-1 py-1.5"
               role="tablist"
             >
-              {tabs.map((t) => {
+              {visibleTabs.map((t) => {
                 const active = tab === t.id;
                 return (
                   <button

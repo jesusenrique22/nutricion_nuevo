@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { siteBlockLabel, siteFieldHint, siteFieldLabel } from "@/lib/cms-labels";
 import { updateSiteContent } from "@/server/actions/cms.actions";
 import type { SiteContentDTO } from "@/server/actions/cms.actions";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-foreground/15 px-4 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
@@ -90,7 +91,7 @@ export function SiteContentEditor({
           const data: Record<string, unknown> = {};
           for (const f of fields) data[f.key] = f.value;
           startTransition(async () => {
-            const res = await updateSiteContent({ slug: block.slug, title: siteBlockLabel(block.slug, block.title), data });
+            const res = await safeAction(() => updateSiteContent({ slug: block.slug, title: siteBlockLabel(block.slug, block.title), data }));
             setMessage(res.ok ? "Contenido guardado." : res.message);
             if (res.ok) router.refresh();
           });

@@ -10,6 +10,8 @@ export function ImageUploadField({
   hint,
   folder = "site",
   onUploaded,
+  cropAspectRatio,
+  cropShape,
 }: {
   label: string;
   value: string;
@@ -17,6 +19,10 @@ export function ImageUploadField({
   hint?: string;
   folder?: string;
   onUploaded?: (url: string) => void | Promise<void>;
+  /** Proporción del recorte (ancho / alto). Por defecto cuadrado. */
+  cropAspectRatio?: number;
+  /** `null` = subir sin recortar. */
+  cropShape?: "rect" | "circle" | null;
 }) {
   return (
     <ImageMedia.Root
@@ -25,6 +31,8 @@ export function ImageUploadField({
       folder={folder}
       hint={hint}
       onUploaded={onUploaded}
+      cropAspectRatio={cropAspectRatio}
+      cropShape={cropShape === undefined ? "rect" : cropShape}
     >
       <ImageMedia.Label>{label}</ImageMedia.Label>
       <ImageMedia.Hint />

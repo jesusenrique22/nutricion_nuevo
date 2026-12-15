@@ -11,6 +11,7 @@ import {
   type PillarText,
 } from "@/lib/landing-pillars";
 import { updateSiteContent } from "@/server/actions/cms.actions";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -46,11 +47,11 @@ export function LandingPillarsEditor({
 
   function save() {
     startTransition(async () => {
-      const res = await updateSiteContent({
+      const res = await safeAction(() => updateSiteContent({
         slug: LANDING_PILLARS_SLUG,
         title: "Tres pilares",
         data: { ...data },
-      });
+      }));
       setMessage(res.ok ? "Textos de los pilares actualizados." : res.message);
       if (res.ok) router.refresh();
     });

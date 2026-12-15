@@ -211,7 +211,14 @@ export function ImageCropDialog({
     setError(null);
     try {
       const { viewW, viewH } = viewSize();
-      const outW = Math.round(1280);
+      const { offsetX, offsetY, scale } = dragRef.current;
+      // Imágenes apaisadas (portada, pilares): conservar hasta 1920 px de la
+      // resolución original para que no pierdan nitidez.
+      const sourceW = viewW / Math.max(scale, 0.0001);
+      const outW =
+        cropAspectRatio > 1.2
+          ? Math.round(Math.min(1920, Math.max(1280, sourceW)))
+          : 1280;
       const outH = Math.round(outW / Math.max(0.5, cropAspectRatio));
       const out = document.createElement("canvas");
       out.width = outW;
@@ -220,7 +227,6 @@ export function ImageCropDialog({
       if (!ctx) throw new Error("No se pudo preparar el recorte.");
 
       const scaleFactor = outW / viewW;
-      const { offsetX, offsetY, scale } = dragRef.current;
       const w = img.naturalWidth * scale * scaleFactor;
       const h = img.naturalHeight * scale * scaleFactor;
       const x = outW / 2 - w / 2 + offsetX * scaleFactor;

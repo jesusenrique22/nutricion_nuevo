@@ -11,6 +11,7 @@ import {
   NAV_PAGE_OPTIONS,
   NAV_SECTION_OPTIONS,
 } from "@/types/nav-menu";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -260,11 +261,11 @@ export function NavMenuEditor({
   function save() {
     setMessage(null);
     startTransition(async () => {
-      const res = await updateSiteContent({
+      const res = await safeAction(() => updateSiteContent({
         slug: NAV_MENU_SLUG,
         title: "Menú del lobby",
         data: navMenuToRecord(data),
-      });
+      }));
       setMessage(res.ok ? "Menú guardado." : res.message);
       if (res.ok) router.refresh();
     });

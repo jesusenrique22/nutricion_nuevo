@@ -9,6 +9,7 @@ import { productsToRecord } from "@/lib/products-parse";
 import { updateSiteContent } from "@/server/actions/cms.actions";
 import { PRODUCTS_SLUG } from "@/types/products";
 import type { ProductItem, ProductsData } from "@/types/products";
+import { safeAction } from "@/lib/safe-action";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-foreground/15 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -339,11 +340,11 @@ export function ProductsEditor({
   function save() {
     setMessage(null);
     startTransition(async () => {
-      const res = await updateSiteContent({
+      const res = await safeAction(() => updateSiteContent({
         slug: PRODUCTS_SLUG,
         title: "Productos",
         data: productsToRecord(data),
-      });
+      }));
       setMessage(res.ok ? "Productos guardados." : res.message);
       if (res.ok) router.refresh();
     });

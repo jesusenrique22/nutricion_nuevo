@@ -16,6 +16,7 @@ import type {
   SinglePaymentTiming,
 } from "@/types/payment-chat-policy";
 import { IntegerInput } from "@/components/ui/integer-input";
+import { safeAction } from "@/lib/safe-action";
 
 type ConsultationCode = ConsultationPaymentRule["consultationCode"];
 
@@ -86,12 +87,12 @@ export function PaymentChatPolicyEditor({
         e.preventDefault();
         setMessage(null);
         startTransition(async () => {
-          const res = await updatePaymentChatPolicy({
+          const res = await safeAction(() => updatePaymentChatPolicy({
             consultationRules: rules,
             chatUnlockOnAppointment: false,
             chatUnlockOnAdvancePaid: false,
             chatUnlockOnRemainderPaid: false,
-          });
+          }));
           setMessage(res.ok ? "Política de pagos actualizada." : res.message);
           if (res.ok) router.refresh();
         });
