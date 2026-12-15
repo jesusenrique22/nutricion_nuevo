@@ -385,7 +385,7 @@ function HeroPreview({ images }: { images: LandingImagesData }) {
                 Empezar ahora
               </div>
               <div className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[10px] font-semibold text-white">
-                Ver paquetes
+                Quiero conocer el Método ANTTOVA
               </div>
             </div>
           </div>

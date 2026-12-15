@@ -82,7 +82,7 @@ export function LandingVideo({ data }: { data: LandingVideoData }) {
     "mt-5 inline-flex items-center justify-center rounded-full bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground shadow-md transition hover:bg-primary/90 sm:text-base";
 
   return (
-    <div id="video" className="mt-10 scroll-mt-24 sm:mt-12">
+    <div id="video" className="mt-6 scroll-mt-24 sm:mt-12">
       <Reveal>
         <div className="relative mx-auto aspect-video w-full overflow-hidden rounded-3xl bg-black shadow-xl ring-1 ring-primary/15">
           <YouTubeFacade id={id} title="Método ANTTOVA" />

@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DarkSectionSparks } from "@/components/brand/dark-section-sparks";
 import { shouldUnoptimizeImage } from "@/lib/media-url";
@@ -107,6 +106,28 @@ export function FlyerHeroClient({ slides }: { slides: HeroSlide[] }) {
           <p className="mt-8 max-w-lg text-base leading-relaxed text-primary-foreground/80 sm:text-lg">
             Acompañamiento profesional con la Lic. Ma Antonieta Lanza.
           </p>
+
+          <a
+            href="#video"
+            onClick={(e) => {
+              // Al video del Método; si no hay video cargado, a la sección.
+              const target =
+                document.getElementById("video") ??
+                document.getElementById("metodo");
+              if (!target) return;
+              e.preventDefault();
+              target.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="group mt-8 inline-flex items-center gap-3 rounded-full bg-primary-foreground px-7 py-4 text-base font-bold text-primary shadow-xl ring-4 ring-primary-foreground/25 transition hover:scale-[1.03] hover:shadow-2xl sm:px-9 sm:py-5 sm:text-lg"
+          >
+            Quiero conocer el Método ANTTOVA
+            <span
+              aria-hidden
+              className="inline-block transition group-hover:translate-y-0.5"
+            >
+              ↓
+            </span>
+          </a>
         </div>
 
         <div className="flex items-center justify-between gap-4">
@@ -126,12 +147,6 @@ export function FlyerHeroClient({ slides }: { slides: HeroSlide[] }) {
             ))}
           </div>
 
-          <Link
-            href="#paquetes"
-            className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-foreground/55 transition hover:text-primary-foreground"
-          >
-            Ver paquetes ↓
-          </Link>
         </div>
       </div>
     </>

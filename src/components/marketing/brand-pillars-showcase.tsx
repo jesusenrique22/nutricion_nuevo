@@ -69,7 +69,9 @@ export function BrandPillarsShowcase({
   const detailSrc = serviceImages[current.key];
 
   return (
-    <section className="lobby-panel relative scroll-mt-20 overflow-hidden bg-muted/40 px-6 py-16 sm:min-h-[100svh] sm:py-20">
+    <section
+      id="metodo"
+      className="lobby-panel relative scroll-mt-20 overflow-hidden bg-muted/40 px-6 py-16 sm:min-h-[100svh] sm:py-20">
       <motion.div
         aria-hidden
         className="pointer-events-none absolute -right-24 top-1/4 h-72 w-72 rounded-full bg-accent-soft/45 blur-3xl"
@@ -105,18 +107,18 @@ export function BrandPillarsShowcase({
         <StaggerReveal
           role="tablist"
           aria-label="Pilares de servicio"
-          className="mt-10 flex flex-col gap-2 sm:mt-12 sm:flex-row sm:justify-center sm:gap-3"
+          className="mt-6 grid grid-cols-3 gap-2 sm:mt-12 sm:flex sm:flex-row sm:justify-center sm:gap-3"
         >
           {PILLARS.map((pillar) => {
             const selected = pillar.key === active;
             return (
-              <StaggerRevealItem key={pillar.key} className="flex min-w-0 flex-1 sm:max-w-[16rem]">
+              <StaggerRevealItem key={pillar.key} className="flex min-w-0 sm:flex-1 sm:max-w-[16rem]">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActive(pillar.key)}
-                  className={`flex w-full flex-col rounded-2xl border px-4 py-4 text-left transition sm:flex-1 ${
+                  className={`flex w-full flex-col rounded-xl border px-2.5 py-2.5 text-left transition sm:flex-1 sm:rounded-2xl sm:px-4 sm:py-4 ${
                     selected
                       ? "border-primary bg-primary text-primary-foreground ring-1 ring-primary/20"
                       : "border-foreground/10 bg-surface text-foreground hover:border-primary/20 hover:bg-surface/90"
@@ -129,12 +131,12 @@ export function BrandPillarsShowcase({
                 >
                   {pillar.label}
                 </span>
-                <span className="mt-1 text-sm font-bold leading-tight">
+                <span className="mt-1 break-words text-xs font-bold leading-tight sm:text-sm">
                   {pillar.title}
                 </span>
                 {pillar.teaser && (
                   <span
-                    className={`mt-1.5 text-xs leading-snug ${
+                    className={`mt-1.5 hidden text-xs leading-snug sm:block ${
                       selected
                         ? "text-primary-foreground/80"
                         : "text-foreground/55"
@@ -149,7 +151,7 @@ export function BrandPillarsShowcase({
           })}
         </StaggerReveal>
 
-        <RevealScale delay={0.15} className="relative mt-8 sm:mt-10">
+        <RevealScale delay={0.15} className="relative mt-4 sm:mt-10">
           <motion.div
             aria-hidden
             className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-accent-soft/30 via-transparent to-primary/10"
