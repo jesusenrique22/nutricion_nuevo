@@ -34,6 +34,8 @@ export interface ConsultationTypeDTO {
   morningOnly: boolean;
   morningStart: string | null;
   morningEnd: string | null;
+  /** Visible en el inicio y reservable por pacientes. Si es false, solo la admin lo agenda. */
+  isPublished: boolean;
 }
 
 function mapConsultationType(t: {
@@ -49,6 +51,7 @@ function mapConsultationType(t: {
   morningOnly: boolean;
   morningStart: string | null;
   morningEnd: string | null;
+  isPublished: boolean;
 }): ConsultationTypeDTO {
   return {
     id: t.id,
@@ -63,6 +66,7 @@ function mapConsultationType(t: {
     morningOnly: t.morningOnly,
     morningStart: t.morningStart,
     morningEnd: t.morningEnd,
+    isPublished: t.isPublished,
   };
 }
 
@@ -79,6 +83,21 @@ export const getConsultationTypes = cache(
     }
   },
 );
+
+/**
+ * Todos los servicios, también los ocultos en el inicio: la admin puede
+ * agendar cualquiera desde la ficha del paciente o al cambiar el servicio.
+ */
+export async function getBookableConsultationTypesAdmin(): Promise<
+  ConsultationTypeDTO[]
+> {
+  const session = await auth();
+  if (session?.user?.role !== "ADMIN") return [];
+  const types = await prisma.consultationType.findMany({
+    orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
+  });
+  return types.map(mapConsultationType);
+}
 
 export async function getSlotsForDay(
   consultationTypeId: string,

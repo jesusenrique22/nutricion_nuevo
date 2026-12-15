@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import {
-  getConsultationTypes,
+  getBookableConsultationTypesAdmin,
   type ConsultationTypeDTO,
 } from "@/server/actions/booking.queries";
 import { changeAppointmentService } from "@/server/actions/appointment-status.actions";
@@ -25,7 +25,7 @@ export function ChangeAppointmentServiceForm({
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    getConsultationTypes().then((rows) =>
+    getBookableConsultationTypesAdmin().then((rows) =>
       setTypes(rows.filter((t) => t.code !== currentCode)),
     );
   }, [currentCode]);
@@ -68,6 +68,11 @@ export function ChangeAppointmentServiceForm({
                 onChange={() => setSelectedId(t.id)}
               />
               {t.name}
+              {!t.isPublished && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-foreground/55">
+                  Solo agenda
+                </span>
+              )}
             </span>
             <span className="text-foreground/60">
               <DisplayPrice amount={t.price} /> · {t.durationMinutes} min

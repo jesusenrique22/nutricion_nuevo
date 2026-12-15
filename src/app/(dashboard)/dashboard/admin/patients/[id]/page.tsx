@@ -7,7 +7,7 @@ import { formatClinicDateTimeLong } from "@/lib/clinic-timezone";
 import { PatientFichaSections } from "@/components/admin/patient-ficha-sections";
 import { ProfileEmojiBanner } from "@/components/brand/profile-emoji-banner";
 import { FEATURE_FLAGS } from "@/lib/feature-flags";
-import { getConsultationTypes } from "@/server/actions/booking.queries";
+import { getBookableConsultationTypesAdmin } from "@/server/actions/booking.queries";
 import { getPatientPendingPayments } from "@/server/actions/payment-admin.queries";
 import {
   getPatientAppointmentsAdmin,
@@ -37,7 +37,7 @@ export default async function PatientDetailPage({
       getPatientAppointmentsAdmin(id),
       getPatientPurchasesAdmin(id),
       getPatientPendingPayments(id),
-      getConsultationTypes(),
+      getBookableConsultationTypesAdmin(),
       getPublishedResourcesForPatientAdmin(id),
       getPatientReviewStatusAdmin(id),
     ]);

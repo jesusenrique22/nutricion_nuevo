@@ -253,7 +253,7 @@ export function ConsultationPricesEditor({
                   </span>
                   {!t.isPublished && (
                     <span className="mt-1 block text-[10px] font-bold uppercase tracking-wide text-amber-600">
-                      Oculto en lobby
+                      Oculto · solo agenda
                     </span>
                   )}
                 </button>
@@ -358,13 +358,20 @@ export function ConsultationPricesEditor({
                   hint="Recomendado al crear paquetes nuevos: sin foto se usa una imagen genérica."
                 />
               </div>
-              <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <label className="flex items-start gap-2 text-sm sm:col-span-2">
                 <input
                   name="isPublished"
                   type="checkbox"
                   defaultChecked={active.isPublished}
                 />
-                Publicar en el lobby (botón Agendar)
+                <span>
+                  Mostrar en el inicio (los pacientes lo pueden reservar)
+                  <span className="block text-xs text-foreground/50">
+                    Si lo desmarcás, no aparece en el inicio ni para los
+                    pacientes, pero vos lo podés agendar desde la ficha del
+                    paciente.
+                  </span>
+                </span>
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input

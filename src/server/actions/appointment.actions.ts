@@ -50,7 +50,8 @@ export async function createAppointment(
   const consultationType = await prisma.consultationType.findUnique({
     where: { id: consultationTypeId },
   });
-  if (!consultationType) {
+  // Los servicios ocultos en el inicio solo los agenda la admin.
+  if (!consultationType || !consultationType.isPublished) {
     return { ok: false, message: "Tipo de consulta no encontrado." };
   }
 

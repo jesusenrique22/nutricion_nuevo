@@ -115,6 +115,7 @@ export function AdminBookAppointmentForm({
               {consultationTypes.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name} ({t.durationMinutes} min)
+                  {!t.isPublished ? " · solo agenda" : ""}
                 </option>
               ))}
             </select>

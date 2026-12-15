@@ -88,8 +88,9 @@ export async function getPaymentChatPolicy(): Promise<PaymentChatPolicy> {
   const { prisma } = await import("@/server/db/prisma");
   const [row, types] = await Promise.all([
     getSiteContentBySlug(PAYMENT_CHAT_POLICY_SLUG),
+    // Todos los servicios: los ocultos en el inicio también se agendan
+    // (desde el panel) y deben respetar su regla de pago.
     prisma.consultationType.findMany({
-      where: { isPublished: true },
       select: { code: true },
       orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
     }),
