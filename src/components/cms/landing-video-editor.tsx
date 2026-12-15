@@ -179,8 +179,8 @@ export function LandingVideoEditor({
             </p>
           ) : (
             <p className="mt-1 text-xs text-foreground/50">
-              Por ejemplo, tu enlace de Calendly o de WhatsApp. Sin enlace, el
-              botón se ve pero todavía no lleva a ningún lado.
+              Por ejemplo, tu enlace de Calendly o de WhatsApp. Si lo dejás
+              vacío, se usa tu Calendly de la llamada. Se abre en otra pestaña.
             </p>
           )}
         </div>

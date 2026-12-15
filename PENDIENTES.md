@@ -13,8 +13,8 @@ Actualizado: 15 de diciembre de 2026.
 | 3 | Textos de los tres pilares editables | ✅ Subido (15/12) |
 | 3 | Portada: «Quiero conocer el Método ANTTOVA» (resaltado, baja al video) + «Empezar ahora» (secundario, crear cuenta) | ✅ Subido (15/12) |
 | 3 | Pilares en una fila en celular (video, pilares y «¿Qué incluye?» juntos) | ✅ Subido (15/12) |
-| 3 | Botón «Agendar mi llamada» bajo el video | ⏳ Se ve, pero **no hace nada** hasta cargar el enlace de Calendly |
-| 3 | Llamada de 20 min con cuestionario | ⏳ Esperando el enlace de Calendly (con el cuestionario de Ari cargado en Calendly) |
+| 3 | Botón «Agendar mi llamada» bajo el video | ✅ Subido (15/12): abre https://calendly.com/ma-lanzahuerta/30min en otra pestaña |
+| 3 | Llamada de 20 min con cuestionario | ⏳ Enlace cargado. Falta que Anto ajuste el evento en Calendly: hoy dura **30 min** (pidió 20) y cargar ahí el cuestionario de Ari |
 | 4 | Recordatorios de consulta | ✅ Subido (falta configurar GitHub) |
 | 5 | Solicitud de reseñas | ✅ Subido |
 | 6 | Google Calendar bloquea horarios | ✅ Subido (falta probar con la cuenta de Anto) |

@@ -25,7 +25,7 @@ export const DEFAULT_LANDING_VIDEO: LandingVideoData = {
   ctaText:
     "Agendá una llamada de 20 minutos para conversar sobre tus objetivos y conocer cómo sería el acompañamiento.",
   ctaLabel: "Agendar mi llamada",
-  ctaHref: "",
+  ctaHref: "https://calendly.com/ma-lanzahuerta/30min",
 };
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -104,7 +104,8 @@ export function mergeLandingVideo(
     ctaTitle: str(raw.ctaTitle, d.ctaTitle),
     ctaText: str(raw.ctaText, d.ctaText),
     ctaLabel: str(raw.ctaLabel, d.ctaLabel),
-    ctaHref: str(raw.ctaHref, d.ctaHref).trim(),
+    // Vacío = enlace por defecto (Calendly), para que el botón nunca quede muerto.
+    ctaHref: str(raw.ctaHref, d.ctaHref).trim() || d.ctaHref,
   };
 }
 
