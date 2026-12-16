@@ -67,6 +67,13 @@ export function BrandPillarsShowcase({
 
   const current = PILLARS.find((p) => p.key === active)!;
   const detailSrc = serviceImages[current.key];
+  // Alto/ancho de cada imagen, medido al cargar. Las cuadradas o verticales
+  // se muestran más angostas en computadora para que entren en la pantalla.
+  const [ratios, setRatios] = useState<Record<string, number>>({});
+  const ratio =
+    ratios[detailSrc] ??
+    (detailSrc.startsWith("/brand/") ? DETAIL_SIZE.height / DETAIL_SIZE.width : 1);
+  const detailWidthClass = ratio > 0.75 ? "sm:max-w-2xl" : "sm:max-w-4xl";
 
   return (
     <section
@@ -151,7 +158,10 @@ export function BrandPillarsShowcase({
           })}
         </StaggerReveal>
 
-        <RevealScale delay={0.15} className="relative mt-4 sm:mt-10">
+        <RevealScale
+          delay={0.15}
+          className={`relative mx-auto mt-4 w-full transition-[max-width] duration-300 sm:mt-10 ${detailWidthClass}`}
+        >
           <motion.div
             aria-hidden
             className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-accent-soft/30 via-transparent to-primary/10"
@@ -172,10 +182,18 @@ export function BrandPillarsShowcase({
                   width={DETAIL_SIZE.width}
                   height={DETAIL_SIZE.height}
                   className="h-auto w-full"
-                  sizes="(max-width: 1024px) 100vw, 1024px"
+                  sizes="(max-width: 640px) 100vw, 896px"
                   priority={false}
                   loading="lazy"
                   unoptimized={shouldUnoptimizeImage(detailSrc)}
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.naturalWidth) return;
+                    const r = img.naturalHeight / img.naturalWidth;
+                    setRatios((prev) =>
+                      prev[detailSrc] === r ? prev : { ...prev, [detailSrc]: r },
+                    );
+                  }}
                 />
               </motion.div>
             </AnimatePresence>
