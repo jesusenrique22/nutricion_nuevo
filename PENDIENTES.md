@@ -23,6 +23,7 @@ Actualizado: 16 de diciembre de 2026.
 | 9 | Servicios ocultos que solo agenda Anto (seguimiento, entrenamiento, Método) | ✅ Subido (15/12) |
 | 10 | Panel: no deja cambiar las imágenes de los pilares + pantalla «Ocurrió un error» al guardar | ✅ Arreglado (15/12), ver abajo |
 | 10 | Panel: pestaña «Textos» que no cambiaba nada | ✅ Quitada (eran bloques viejos que el sitio ya no usa) |
+| 11 | Enlace para compartir el video y agendar la llamada | ✅ Subido (16/12): **https://www.anttova.com/metodo** (abre directo en el video, «Agendar mi llamada» y los pilares; con vista previa en WhatsApp) |
 
 No se hace: grabación de llamadas (lo resuelven con otra herramienta).
 Decidido: el Método ANTTOVA de 12 semanas **solo se contrata después de la llamada**; no aparece en el inicio.
