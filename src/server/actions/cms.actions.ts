@@ -313,6 +313,7 @@ export async function updateSiteContent(
   });
 
   revalidatePath("/");
+  revalidatePath("/metodo");
   revalidatePath("/login");
   revalidatePath("/register");
   revalidatePath("/dashboard/admin/personalizar");
