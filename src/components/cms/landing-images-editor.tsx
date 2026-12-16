@@ -268,15 +268,9 @@ export function LandingImagesEditor({
               const pillarTitle = withPillarFallbacks(pillars ?? DEFAULT_LANDING_PILLARS).pillars[key].title;
               const label = `Pestaña 0${idx + 1} · ${pillarTitle}`;
               return (
-              <div key={key} className="flex flex-col gap-3 rounded-xl border border-foreground/10 p-3 sm:flex-row sm:gap-4">
-                {data.services[key] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={data.services[key]} alt={label} className="h-auto w-full shrink-0 rounded-xl bg-muted/40 object-contain sm:w-48" />
-                ) : (
-                  <div className="flex h-24 w-full shrink-0 items-center justify-center rounded-xl bg-muted p-1 text-center text-[10px] text-foreground/40 sm:w-48">Sin imagen</div>
-                )}
+              <div key={key} className="rounded-xl border border-foreground/10 p-3">
                 <div className="min-w-0 flex-1">
-                  <ImageUploadField label={label} value={data.services[key]} cropShape={null}
+                  <ImageUploadField label={label} value={data.services[key]} cropShape={null} previewFit="contain"
                     hint="Se sube tal cual, sin recortar: se ve completa en el inicio. Ideal apaisada, unos 1600 × 810 px. Se guarda sola al subirla."
                     onChange={(src) => update({ ...data, services: { ...data.services, [key]: src } })}
                     onUploaded={(src) => saveUploaded({ ...data, services: { ...data.services, [key]: src } })} />

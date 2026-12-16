@@ -12,6 +12,7 @@ export function ImageUploadField({
   onUploaded,
   cropAspectRatio,
   cropShape,
+  previewFit = "cover",
 }: {
   label: string;
   value: string;
@@ -23,6 +24,8 @@ export function ImageUploadField({
   cropAspectRatio?: number;
   /** `null` = subir sin recortar. */
   cropShape?: "rect" | "circle" | null;
+  /** `contain` = la vista previa muestra la imagen entera. */
+  previewFit?: "cover" | "contain";
 }) {
   return (
     <ImageMedia.Root
@@ -37,7 +40,7 @@ export function ImageUploadField({
       <ImageMedia.Label>{label}</ImageMedia.Label>
       <ImageMedia.Hint />
       <ImageMedia.UrlField />
-      <ImageMedia.Preview />
+      <ImageMedia.Preview objectFit={previewFit} />
       <ImageMedia.Actions>
         <ImageMedia.UploadButton />
         <ImageMedia.ClearButton />
