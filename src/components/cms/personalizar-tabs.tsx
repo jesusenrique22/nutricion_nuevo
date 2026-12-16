@@ -249,6 +249,7 @@ export function PersonalizarTabs({
       {tab === "imagenes" && (
         <LandingImagesEditor
           initial={landingImages}
+          pillars={livePillars}
           packageTypes={packageTypes}
           onLiveChange={(data, section) => {
             setLiveImages(data);

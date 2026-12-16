@@ -63,7 +63,7 @@ export function LandingPillarsEditor({
         <h3 className="text-lg font-bold">Textos de «Tres pilares»</h3>
         <p className="mt-1 text-sm text-foreground/60">
           El título de la sección y lo que dice cada pestaña. Las imágenes de
-          «¿Qué incluye?» se cambian en Imágenes → Servicios. Si dejás un
+          «¿Qué incluye?» se cambian en Imágenes → Tres pilares (¿Qué incluye?). Si dejás un
           título vacío, se usa el original.
         </p>
       </div>

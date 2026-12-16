@@ -12,6 +12,11 @@ import {
   type ConsultationAdminDTO,
 } from "@/server/actions/cms.actions";
 import type { LandingImagesData } from "@/types/landing-images";
+import {
+  DEFAULT_LANDING_PILLARS,
+  withPillarFallbacks,
+  type LandingPillarsData,
+} from "@/lib/landing-pillars";
 import { LANDING_IMAGES_SLUG, MAX_HERO_SLIDES } from "@/types/landing-images";
 import { safeAction } from "@/lib/safe-action";
 
@@ -28,7 +33,7 @@ const sections: { id: SectionId; label: string; hint: string }[] = [
     hint: "Foto de cada paquete del lobby. Los paquetes nuevos también se editan acá.",
   },
   { id: "plans", label: LANDING_IMAGE_SECTION_LABELS.plans, hint: "Fallback genérico si un paquete no tiene foto propia." },
-  { id: "services", label: LANDING_IMAGE_SECTION_LABELS.services, hint: "Imágenes de cada servicio." },
+  { id: "services", label: LANDING_IMAGE_SECTION_LABELS.services, hint: "La imagen que se ve debajo de cada pestaña de los pilares, debajo del video. Se sube tal cual, sin recortar." },
   { id: "other", label: LANDING_IMAGE_SECTION_LABELS.other, hint: "Imagen de filosofía, marca y CTA final." },
 ];
 
@@ -58,10 +63,13 @@ function UnsavedBanner({
 export function LandingImagesEditor({
   initial,
   packageTypes = [],
+  pillars,
   onLiveChange,
 }: {
   initial: LandingImagesData;
   packageTypes?: ConsultationAdminDTO[];
+  /** Títulos actuales de los pilares, para nombrar cada imagen. */
+  pillars?: LandingPillarsData;
   onLiveChange?: (data: LandingImagesData, section: SectionId) => void;
 }) {
   const router = useRouter();
@@ -256,22 +264,26 @@ export function LandingImagesEditor({
         {/* ── Services ── */}
         {section === "services" && (
           <div className="space-y-4">
-            {([["anthropometry", "Antropometría ISAK"], ["nutrition", "Consulta nutricional"], ["training", "Plan de entrenamiento"]] as const).map(([key, label]) => (
-              <div key={key} className="flex gap-4 rounded-xl border border-foreground/10 p-3">
+            {(["nutrition", "training", "anthropometry"] as const).map((key, idx) => {
+              const pillarTitle = withPillarFallbacks(pillars ?? DEFAULT_LANDING_PILLARS).pillars[key].title;
+              const label = `Pestaña 0${idx + 1} · ${pillarTitle}`;
+              return (
+              <div key={key} className="flex flex-col gap-3 rounded-xl border border-foreground/10 p-3 sm:flex-row sm:gap-4">
                 {data.services[key] ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={data.services[key]} alt={label} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+                  <img src={data.services[key]} alt={label} className="h-auto w-full shrink-0 rounded-xl bg-muted/40 object-contain sm:w-48" />
                 ) : (
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-muted text-[10px] text-foreground/40 text-center p-1">Sin imagen</div>
+                  <div className="flex h-24 w-full shrink-0 items-center justify-center rounded-xl bg-muted p-1 text-center text-[10px] text-foreground/40 sm:w-48">Sin imagen</div>
                 )}
-                <div className="flex-1">
-                  <ImageUploadField label={label} value={data.services[key]} cropAspectRatio={1600 / 811}
-                    hint="Imagen apaisada (aprox. 1600 × 810 px). Se guarda sola al subirla."
+                <div className="min-w-0 flex-1">
+                  <ImageUploadField label={label} value={data.services[key]} cropShape={null}
+                    hint="Se sube tal cual, sin recortar: se ve completa en el inicio. Ideal apaisada, unos 1600 × 810 px. Se guarda sola al subirla."
                     onChange={(src) => update({ ...data, services: { ...data.services, [key]: src } })}
                     onUploaded={(src) => saveUploaded({ ...data, services: { ...data.services, [key]: src } })} />
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

@@ -436,40 +436,37 @@ function GalleryPreview({ images }: { images: LandingImagesData }) {
 
 // ─── Services (pillars) preview ───────────────────────────────────────────
 
-function ServicesPreview({ images }: { images: LandingImagesData }) {
-  const SERVICES = [
-    { key: "nutrition" as const, num: "01", title: "Nutrición consciente", desc: "Plan personalizado, sin dietas extremas." },
-    { key: "training" as const, num: "02", title: "Entrenamiento a medida", desc: "Rutinas pensadas para tu cuerpo." },
-    { key: "anthropometry" as const, num: "03", title: "Mediciones precisas", desc: "Antropometría ISAK y composición corporal." },
-  ];
+function ServicesPreview({
+  images,
+  pillars,
+}: {
+  images: LandingImagesData;
+  pillars?: LandingPillarsData;
+}) {
+  const copy = withPillarFallbacks(pillars ?? DEFAULT_LANDING_PILLARS);
   const services = images.services;
 
   return (
     <div className="space-y-2 rounded-xl bg-muted/40 p-3">
       <p className="text-[9px] font-semibold uppercase tracking-wider text-foreground/40">
-        Servicios
+        Tres pilares · ¿Qué incluye?
       </p>
-      {SERVICES.map(({ key, num, title, desc }) => (
-        <div key={key} className="flex items-center gap-3 rounded-xl bg-white p-2.5 shadow-sm">
-          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg">
-            {services[key] ? (
-              <Image
-                src={services[key]}
-                alt={title}
-                fill
-                className="object-cover"
-                sizes="56px"
-                unoptimized={services[key].startsWith("/uploads/")}
-              />
-            ) : (
-              <div className="h-full w-full bg-muted" />
-            )}
-          </div>
+      {(["nutrition", "training", "anthropometry"] as const).map((key, idx) => (
+        <div key={key} className="space-y-2 rounded-xl bg-white p-2.5 shadow-sm">
           <div>
-            <p className="text-[9px] font-semibold text-primary/60">{num}</p>
-            <p className="text-xs font-bold">{title}</p>
-            <p className="text-[10px] text-foreground/55">{desc}</p>
+            <p className="text-[9px] font-semibold text-primary/60">0{idx + 1}</p>
+            <p className="text-xs font-bold">{copy.pillars[key].title}</p>
           </div>
+          {services[key] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={services[key]}
+              alt={copy.pillars[key].title}
+              className="h-auto w-full rounded-lg bg-[#f8ecef]"
+            />
+          ) : (
+            <div className="h-16 w-full rounded-lg bg-muted" />
+          )}
         </div>
       ))}
     </div>
@@ -948,7 +945,7 @@ export function PageSectionPreview({
           case "plans":
             return <PlansPreview images={images} />;
           case "services":
-            return <ServicesPreview images={images} />;
+            return <ServicesPreview images={images} pillars={pillars} />;
           case "other":
             return <OtherImagesPreview images={images} />;
           default:

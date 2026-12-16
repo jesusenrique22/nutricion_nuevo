@@ -89,6 +89,6 @@ export const LANDING_IMAGE_SECTION_LABELS = {
   gallery: "Galería de fotos",
   packages: "Fotos por paquete",
   plans: "Imágenes genéricas de paquetes",
-  services: "Imágenes de servicios",
+  services: "Tres pilares (¿Qué incluye?)",
   other: "Otras imágenes",
 } as const;
