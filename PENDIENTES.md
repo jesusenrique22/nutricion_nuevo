@@ -1,6 +1,6 @@
 # Pendientes — Anttova
 
-Actualizado: 15 de diciembre de 2026.
+Actualizado: 16 de diciembre de 2026.
 
 ## Estado de los pedidos de Anto
 
@@ -89,6 +89,20 @@ Los testimonios ya existen (reseñas reales publicadas). Los «Tres pilares» se
   - Variable `SITE_URL` (URL pública, sin `/` al final).
   - Probar Actions → «Recordatorios de citas (cada hora)» → «Run workflow».
   - Sin esto, el recordatorio de 24 h no sale a tiempo para todos.
+
+## Arreglos del panel (15 y 16/12)
+
+- **«Ocurrió un error» al guardar:** pasaba con el panel abierto mientras subíamos una versión nueva. Ahora sale un aviso para recargar (F5) dentro del panel, y si aparece la pantalla de error, ofrece «Recargar página».
+- **Imágenes de los pilares** (Imágenes → «Tres pilares (¿Qué incluye?)»):
+  - Se suben tal cual, sin ventana de recorte, y se publican solas al subirlas.
+  - Cada campo lleva el título actual de su pestaña («Pestaña 01 · …»), en el orden del sitio.
+  - Una imagen vacía ya no descarta las otras dos.
+  - En computadora se ven más chicas: hasta 672 px de ancho si son cuadradas o verticales, 896 px si son apaisadas. En celular no cambia.
+  - Probado de punta a punta en un entorno de prueba. Anto ya subió las 3 imágenes (16/12) y se ven bien.
+- **Pestaña «Textos»:** se quitó; eran bloques de la web anterior que no se mostraban. Los textos de la portada están en Imágenes → Carrusel de portada, y los de los pilares en «Tres pilares».
+- [ ] **Recursos:** /resources muestra «No hay recursos disponibles». Confirmar con Anto si sus recursos son **exclusivos** (solo con código, no aparecen en la tienda), si siguen en **borrador**, o si quería venderlos.
+
+---
 
 ## C. Falta probar con la cuenta de Anto
 
